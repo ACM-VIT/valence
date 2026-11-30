@@ -36,6 +36,7 @@ LIMIT sqlc.arg(page_size);
 UPDATE submission_attempts
 SET status = 'leased', lease_token = sqlc.arg(lease_token)::text,
     lease_generation = sqlc.arg(lease_generation)::integer,
+    progress_sequence = 0,
     started_at = COALESCE(started_at, now())
 WHERE submission_id = sqlc.arg(submission_id)
     AND attempt = sqlc.arg(attempt)
@@ -44,11 +45,12 @@ WHERE submission_id = sqlc.arg(submission_id)
 
 -- name: SetAttemptStatus :execrows
 UPDATE submission_attempts
-SET status = sqlc.arg(to_status)
+SET status = sqlc.arg(to_status), progress_sequence = sqlc.arg(progress_sequence)::bigint
 WHERE submission_id = sqlc.arg(submission_id)
     AND attempt = sqlc.arg(attempt)
     AND status = sqlc.arg(from_status)
-    AND lease_token = sqlc.arg(lease_token)::text;
+    AND lease_token = sqlc.arg(lease_token)::text
+    AND progress_sequence < sqlc.arg(progress_sequence)::bigint;
 
 -- name: SetSubmissionStatus :exec
 UPDATE submissions

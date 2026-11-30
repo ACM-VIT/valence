@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -104,7 +105,28 @@ func run() error {
 		"google_login", cfg.GoogleEnabled(),
 	)
 	root.Handle("/", auth.WithUser(sessions, users, mux))
-	return server.Run(ctx, *addr, root, 15*time.Second)
+	const shutdownTimeout = 15 * time.Second
+	if cfg.JudgeSecret == "" {
+		return server.Run(ctx, *addr, root, shutdownTimeout)
+	}
+
+	internal := http.NewServeMux()
+	internal.Handle(submissions.NewJudgeHandler(pool, cfg.JudgeSecret))
+	listenerCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	internalErr := make(chan error, 1)
+	go func() {
+		err := server.Run(listenerCtx, cfg.InternalAddr, internal, shutdownTimeout)
+		if err != nil {
+			err = fmt.Errorf("internal judge listener: %w", err)
+		}
+		internalErr <- err
+		cancel()
+	}()
+
+	publicErr := server.Run(listenerCtx, *addr, root, shutdownTimeout)
+	cancel()
+	return errors.Join(publicErr, <-internalErr)
 }
 
 // pruneSessions deletes expired sessions every interval until ctx is cancelled.

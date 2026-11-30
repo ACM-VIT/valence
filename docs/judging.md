@@ -75,3 +75,20 @@ A worker whose connection drops will send its final report again.
 Finalizing only changes an attempt that isn't finalized yet, and test
 results are inserted with `ON CONFLICT DO NOTHING`, so the second report
 changes nothing and the first result stands.
+
+## Internal judge API
+
+Set `JUDGE_SECRET` on the API process to start the worker listener. It binds to
+`INTERNAL_ADDR`, which defaults to `127.0.0.1:8081`. When running the worker
+health server on the same host, use a different port such as
+`INTERNAL_ADDR=127.0.0.1:8082`. Keep the listener on the worker network.
+
+Workers send `Authorization: Bearer <JUDGE_SECRET>` on each `JudgeService`
+request. Use the queue's lease token and generation for `ClaimAttempt`, then
+send that token with progress and results. Start `progress_sequence` at one
+after each claim and increase it for each new progress report. An older or
+repeated sequence, a stale lease, or an invalid transition returns
+`FailedPrecondition`.
+
+A final report can include each test ordinal once. A repeat final report
+from the same lease succeeds and preserves the first result.

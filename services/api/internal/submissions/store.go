@@ -56,8 +56,9 @@ func (s *Store) Claim(ctx context.Context, id int64, attempt int32, token string
 
 // SetStatus moves a claimed attempt from one status to another. It must
 // carry the token recorded by Claim, as must Finalize, so a worker whose
-// lease expired can't write over its replacement. Use Claim to move to leased.
-func (s *Store) SetStatus(ctx context.Context, id int64, attempt int32, token string, from, to db.SubmissionStatus, currentTest *int32) error {
+// lease expired can't write over its replacement. The sequence must increase
+// within that lease. Use Claim to move to leased.
+func (s *Store) SetStatus(ctx context.Context, id int64, attempt int32, token string, sequence int64, from, to db.SubmissionStatus, currentTest *int32) error {
 	if to == db.SubmissionStatusFinalized || to == db.SubmissionStatusLeased || !CanTransition(from, to) {
 		return fmt.Errorf("%w: %s -> %s", ErrBadTransition, from, to)
 	}
@@ -67,7 +68,8 @@ func (s *Store) SetStatus(ctx context.Context, id int64, attempt int32, token st
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		n, err := q.SetAttemptStatus(ctx, db.SetAttemptStatusParams{
-			SubmissionID: id, Attempt: attempt, FromStatus: from, ToStatus: to, LeaseToken: token,
+			SubmissionID: id, Attempt: attempt, FromStatus: from, ToStatus: to,
+			LeaseToken: token, ProgressSequence: sequence,
 		})
 		if err != nil {
 			return err
