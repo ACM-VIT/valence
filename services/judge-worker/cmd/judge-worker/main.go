@@ -16,6 +16,7 @@ import (
 )
 
 func main() {
+	server.ConfigureLogging("judge-worker")
 	if err := run(); err != nil {
 		slog.Error("Judge Worker exited", "err", err)
 		os.Exit(1)

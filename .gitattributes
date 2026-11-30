@@ -6,5 +6,6 @@ problems/**/tests/* -text
 
 # Generated code: collapsed in PR diffs.
 gen/** linguist-generated=true
-apps/web/src/gen/** linguist-generated=true
+# protoc-gen-es emits a trailing blank line.
+apps/web/src/gen/** linguist-generated=true whitespace=-blank-at-eof
 services/api/internal/db/** linguist-generated=true

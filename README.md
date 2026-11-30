@@ -2,62 +2,47 @@
 
 Valence is ACM-VIT's in-house competitive programming platform. It runs contests and practice with sandboxed judging, a browser-based editor, live leaderboards and optional proctoring. Nearly every feature is configurable at the global, contest, problem and language level.
 
-
 ## Getting started
 
-### Prerequisites
-
-- [Go](https://go.dev/dl/) 1.26 or newer
-- [Node.js](https://nodejs.org/) 22 or newer and [pnpm](https://pnpm.io/installation) 10
-- [Docker](https://docs.docker.com/get-docker/), for Postgres
-- [goose](https://github.com/pressly/goose), for database migrations: `go install github.com/pressly/goose/v3/cmd/goose@latest`
-
-### 1. Clone and install
+Install [Docker with Compose v2](https://docs.docker.com/compose/install/) and Make. Then run:
 
 ```bash
 git clone https://github.com/ACM-VIT/valence.git
 cd valence
-pnpm install
-go mod download
+make dev
 ```
 
-### 2. Start Postgres and apply migrations
+Compose starts PostgreSQL, applies the Goose migrations, and starts the API, judge worker, and web app. Open [the web app](http://localhost:5173) and select **Check API connection**. The browser calls the Go API through Vite, and the API reads PostgreSQL. A fresh database can return zero visible problems.
+
+| Service | Address |
+|---|---|
+| Web | `http://localhost:5173` |
+| API readiness | `http://localhost:8080/readyz` |
+| Worker readiness | `http://localhost:8081/readyz` |
+| PostgreSQL | `localhost:5432` |
+
+Use `make logs` to follow the logs, `make seed-dev` to import the example packages, and `make down` to stop the stack. Imported problem packages start private. The stack keeps its database and blobs in named volumes.
+
+If you already run PostgreSQL on port 5432, start Compose with `VALENCE_POSTGRES_PORT=15432 make dev`. Use the same port in your local `DATABASE_URL` when running Go tests or other host tools against that database.
+
+### Run the checks locally
+
+For native Go and web tooling, install [Go](https://go.dev/dl/) 1.26.8 or newer, [Node.js](https://nodejs.org/) 24, and [pnpm](https://pnpm.io/installation) 10.33.0. The [dev container](.devcontainer/devcontainer.json) also provides the tools for Codespaces and VS Code.
+
+With the development stack running, copy `.env.example` to `.env` if you need local configuration. The template points local tools at the development database.
 
 ```bash
-docker run -d --name valence-pg -p 5432:5432 \
-  -e POSTGRES_USER=valence -e POSTGRES_PASSWORD=valence -e POSTGRES_DB=valence \
-  postgres:17
-
-export DATABASE_URL="postgres://valence:valence@localhost:5432/valence?sslmode=disable"
-goose -dir db/migrations postgres "$DATABASE_URL" up
-```
-
-### 3. Run the services
-
-Each in its own terminal:
-
-```bash
-go run ./services/api/cmd/api                    # http://localhost:8080/healthz
-go run ./services/judge-worker/cmd/judge-worker  # http://localhost:8081/healthz
-pnpm --filter web dev                            # http://localhost:5173
-```
-
-### 4. Check your changes
-
-```bash
-gofmt -l .        # should print nothing
-go vet ./...
-go test ./...
-pnpm --filter web lint
+pnpm install --frozen-lockfile
+make tools
+make gen
+make fmt-check lint test validate
+pnpm --filter web typecheck
 pnpm --filter web build
 ```
 
-| Service | Port | Override |
-|---|---|---|
-| api | 8080 | `-addr` flag or `API_ADDR` |
-| judge-worker | 8081 | `-addr` flag or `WORKER_ADDR` |
-| web (Vite) | 5173 | |
-| Postgres | 5432 | |
+Put Go's tool bin directory on your PATH for `make tools`, `make gen`, and `make lint`. Set `DATABASE_URL` to include the PostgreSQL integration tests. Use `make migrate` and `make seed` for a database you manage outside Compose.
+
+See [Contributing](CONTRIBUTING.md) for pull requests, [Security](SECURITY.md) for private reports, and [Repository setup](docs/maintainers.md) for branch rules and the contributor batch.
 
 ## Planned stack
 

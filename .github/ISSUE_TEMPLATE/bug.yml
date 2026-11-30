@@ -1,0 +1,19 @@
+name: Bug report
+description: Report an unexpected behavior in Valence.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened?
+      description: Include the expected and actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the commit, environment, and smallest reproducible example. Remove private data.
+    validations:
+      required: true

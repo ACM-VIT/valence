@@ -24,6 +24,7 @@ import (
 )
 
 func main() {
+	server.ConfigureLogging("api")
 	if err := run(); err != nil {
 		slog.Error("API exited", "err", err)
 		os.Exit(1)

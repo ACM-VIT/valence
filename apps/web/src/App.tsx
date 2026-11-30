@@ -1,11 +1,41 @@
+import { createClient } from '@connectrpc/connect'
+import { createConnectTransport } from '@connectrpc/connect-web'
 import { useState } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
+import { ProblemService } from './gen/valence/v1/problem_pb'
 import './App.css'
 
+const problems = createClient(
+  ProblemService,
+  createConnectTransport({ baseUrl: window.location.origin }),
+)
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [status, setStatus] = useState('')
+  const [checking, setChecking] = useState(false)
+
+  async function checkApi() {
+    setChecking(true)
+    setStatus('Checking API connection…')
+    try {
+      const response = await problems.listProblems(
+        { pageSize: 1 },
+        { timeoutMs: 5000 },
+      )
+      const first = response.problems[0]
+      setStatus(
+        first
+          ? `API connected. First problem: ${first.title}.`
+          : 'API connected. No problems visible yet.',
+      )
+    } catch {
+      setStatus('Could not connect to the API.')
+    } finally {
+      setChecking(false)
+    }
+  }
 
   return (
     <>
@@ -21,13 +51,17 @@ function App() {
             Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
           </p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
+        <div>
+          <button
+            type="button"
+            className="counter"
+            disabled={checking}
+            onClick={checkApi}
+          >
+            Check API connection
+          </button>
+          <p role="status">{status}</p>
+        </div>
       </section>
 
       <div className="ticks"></div>

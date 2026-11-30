@@ -1,0 +1,23 @@
+{
+  "name": "Valence",
+  "dockerComposeFile": ["../compose.yaml", "compose.yaml"],
+  "service": "workspace",
+  "workspaceFolder": "/workspaces/valence",
+  "remoteUser": "vscode",
+  "shutdownAction": "stopCompose",
+  "forwardPorts": ["web:5173", "api:8080"],
+  "features": {
+    "ghcr.io/devcontainers/features/go:1": {
+      "version": "1.26.8"
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "24"
+    }
+  },
+  "postCreateCommand": "npm install --global pnpm@10.33.0 && pnpm install --frozen-lockfile && go mod download && make tools",
+  "customizations": {
+    "vscode": {
+      "extensions": ["golang.Go", "esbenp.prettier-vscode"]
+    }
+  }
+}

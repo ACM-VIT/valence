@@ -1,0 +1,8 @@
+services:
+  workspace:
+    image: mcr.microsoft.com/devcontainers/base:bookworm
+    command: sleep infinity
+    volumes:
+      - .:/workspaces/valence
+    environment:
+      DATABASE_URL: postgres://valence:valence@postgres:5432/valence?sslmode=disable

@@ -1,0 +1,19 @@
+version: "2"
+
+linters:
+  default: standard
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      # Deferred rollback is best effort, including after a successful commit.
+      - linters: [errcheck]
+        source: '^\s*defer [[:alnum:]_]+\.Rollback\('
+      # Existing database fixtures and failure-path probes discard cleanup errors.
+      - linters: [errcheck]
+        path: '_test\.go$'
+      # The admin command uses a multiline help message as its usage error.
+      - linters: [staticcheck]
+        path: 'services/api/cmd/valence-admin/main\.go$'
+        source: 'errors\.New\(usage\)'
+        text: ST1005

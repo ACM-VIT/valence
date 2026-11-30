@@ -29,6 +29,13 @@ type Config struct {
 }
 
 func Load() (Config, error) {
+	return EnvSource{}.Load()
+}
+
+// EnvSource reads the service configuration from environment variables.
+type EnvSource struct{}
+
+func (EnvSource) Load() (Config, error) {
 	var c Config
 
 	if err := env.Parse(&c); err != nil {

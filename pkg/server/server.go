@@ -36,7 +36,7 @@ func Run(ctx context.Context, addr string, h http.Handler, shutdownTimeout time.
 	}
 
 	srv := &http.Server{
-		Handler:           h,
+		Handler:           accessLog(slog.Default(), h),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

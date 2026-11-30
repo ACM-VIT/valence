@@ -11,3 +11,6 @@ plugins:
   - local: [go, tool, -modfile=tools/go.mod, protoc-gen-connect-go]
     out: gen/go
     opt: paths=source_relative
+  - local: [pnpm, --filter, web, exec, protoc-gen-es]
+    out: apps/web/src/gen
+    opt: target=ts
