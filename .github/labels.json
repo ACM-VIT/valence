@@ -1,97 +1,22 @@
 [
   {
-    "name": "phase:P0",
+    "name": "ui",
+    "color": "5319E7",
+    "description": "Web app and user interface"
+  },
+  {
+    "name": "backend",
     "color": "1D76DB",
-    "description": "Runway"
+    "description": "Go API and application data"
   },
   {
-    "name": "phase:P1",
-    "color": "1D76DB",
-    "description": "MVP judge"
-  },
-  {
-    "name": "phase:P2",
-    "color": "1D76DB",
-    "description": "Contests v1"
-  },
-  {
-    "name": "phase:P3",
-    "color": "1D76DB",
-    "description": "Scale-out migrations"
-  },
-  {
-    "name": "phase:P4",
-    "color": "1D76DB",
-    "description": "Integrity"
-  },
-  {
-    "name": "phase:P5",
-    "color": "1D76DB",
-    "description": "Editor and power features"
-  },
-  {
-    "name": "phase:P6",
-    "color": "1D76DB",
-    "description": "Authoring and hardening"
-  },
-  {
-    "name": "track:community",
-    "color": "0E8A16",
-    "description": "Contributor experience and project governance"
-  },
-  {
-    "name": "track:api",
-    "color": "0E8A16",
-    "description": "Go API and application backend"
-  },
-  {
-    "name": "track:judge",
+    "name": "judge",
     "color": "0E8A16",
     "description": "Judge worker and problem evaluation"
   },
   {
-    "name": "track:web",
-    "color": "0E8A16",
-    "description": "Contestant and organizer web app"
-  },
-  {
-    "name": "track:data",
-    "color": "0E8A16",
-    "description": "Database and data infrastructure"
-  },
-  {
-    "name": "track:platform",
-    "color": "0E8A16",
-    "description": "Development, delivery, and operations"
-  },
-  {
-    "name": "track:edge",
-    "color": "0E8A16",
-    "description": "Edge services and realtime infrastructure"
-  },
-  {
-    "name": "size:XS",
+    "name": "infra",
     "color": "FBCA04",
-    "description": "Small, well-defined change"
-  },
-  {
-    "name": "size:S",
-    "color": "FBCA04",
-    "description": "Scoped change within a component"
-  },
-  {
-    "name": "size:M",
-    "color": "FBCA04",
-    "description": "Multi-part implementation"
-  },
-  {
-    "name": "size:L",
-    "color": "FBCA04",
-    "description": "Land in smaller pull requests"
-  },
-  {
-    "name": "hacktoberfest",
-    "color": "E99695",
-    "description": "Issue in the Valence contributor batch"
+    "description": "Development, CI, deployment, and operations"
   }
 ]

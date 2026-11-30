@@ -1,6 +1,6 @@
 # Contributing to Valence
 
-Start with the [local setup](README.md#getting-started) and the [open issues](https://github.com/ACM-VIT/valence/issues). Comment on an issue before claiming it so a maintainer can confirm scope and dependencies. Issues labeled `good first issue` should describe a small change with a way to verify it.
+Start with the [local setup](README.md#getting-started) and the [open issues](https://github.com/ACM-VIT/valence/issues). Comment on an issue before claiming it so a maintainer can confirm scope and dependencies. Start with a scoped change and agree on how to verify it.
 
 1. Fork the repository and create a branch from upstream `main`.
 2. Reproduce the issue locally or agree on the expected behavior.

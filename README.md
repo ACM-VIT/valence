@@ -42,7 +42,7 @@ pnpm --filter web build
 
 Put Go's tool bin directory on your PATH for `make tools`, `make gen`, and `make lint`. Set `DATABASE_URL` to include the PostgreSQL integration tests. Use `make migrate` and `make seed` for a database you manage outside Compose.
 
-See [Contributing](CONTRIBUTING.md) for pull requests, [Security](SECURITY.md) for private reports, and [Repository setup](docs/maintainers.md) for branch rules and the contributor batch.
+See [Contributing](CONTRIBUTING.md) for pull requests, [Security](SECURITY.md) for private reports, and [Repository setup](docs/maintainers.md) for branch rules and issue labels.
 
 ## Planned stack
 
