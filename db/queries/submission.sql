@@ -1,6 +1,14 @@
+-- name: GetProblemForSubmission :one
+-- Keep the selected revision and visibility stable until the submit commits.
+SELECT id, revision
+FROM problems
+WHERE slug = sqlc.arg(slug)
+    AND (visibility = 'public' OR sqlc.arg(include_private)::boolean)
+FOR SHARE;
+
 -- name: CreateSubmission :one
-INSERT INTO submissions (user_id, problem_id, problem_revision, language, source)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO submissions (user_id, problem_id, problem_revision, language, source, source_hash)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id;
 
 -- name: CreateAttempt :exec

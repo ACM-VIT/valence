@@ -17,6 +17,9 @@ func TestLoadDefaults(t *testing.T) {
 	if !c.IsDev() || c.GitHubEnabled() {
 		t.Fatalf("unexpected defaults: env=%q github=%v", c.Env, c.GitHubEnabled())
 	}
+	if c.MaxCodeKiB != 64 {
+		t.Fatalf("MaxCodeKiB = %d, want 64", c.MaxCodeKiB)
+	}
 }
 
 func TestLoadRejectsHalfGitHubConfig(t *testing.T) {
@@ -81,7 +84,7 @@ func TestTrailingSlashTrimmed(t *testing.T) {
 func clearEnv(t *testing.T) {
 	t.Helper()
 	for _, k := range []string{
-		"VALENCE_ENV", "DEV_LOGIN", "DATABASE_URL", "PUBLIC_API_URL", "WEB_ORIGIN",
+		"VALENCE_ENV", "DEV_LOGIN", "DATABASE_URL", "PUBLIC_API_URL", "WEB_ORIGIN", "MAX_CODE_KIB",
 		"GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET",
 		"GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_ALLOWED_DOMAINS",
 	} {

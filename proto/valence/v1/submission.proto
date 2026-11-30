@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package valence.v1;
+
+service SubmissionService {
+  rpc SubmitSolution(SubmitSolutionRequest) returns (SubmitSolutionResponse) {}
+}
+
+message SubmitSolutionRequest {
+  string problem_slug = 1;
+  string language = 2;
+  string source = 3;
+}
+
+message SubmitSolutionResponse {
+  int64 submission_id = 1;
+}

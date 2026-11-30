@@ -261,6 +261,7 @@ type Submission struct {
 	CurrentTest     *int32
 	CreatedAt       time.Time
 	JudgedAt        *time.Time
+	SourceHash      *string
 }
 
 type SubmissionAttempt struct {

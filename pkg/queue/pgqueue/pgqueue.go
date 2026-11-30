@@ -62,6 +62,15 @@ func (q *Queue) Close() {
 }
 
 func (q *Queue) Enqueue(ctx context.Context, job queue.Job) (string, error) {
+	return enqueue(ctx, q.q, job)
+}
+
+// EnqueueTx enqueues a job in the caller's transaction.
+func (q *Queue) EnqueueTx(ctx context.Context, tx pgx.Tx, job queue.Job) (string, error) {
+	return enqueue(ctx, q.q.WithTx(tx), job)
+}
+
+func enqueue(ctx context.Context, queries *db.Queries, job queue.Job) (string, error) {
 	if err := queue.CheckPriority(job.Priority); err != nil {
 		return "", err
 	}
@@ -73,7 +82,7 @@ func (q *Queue) Enqueue(ctx context.Context, job queue.Job) (string, error) {
 	if job.DedupeKey != "" {
 		dedupe = &job.DedupeKey
 	}
-	id, err := q.q.EnqueueJob(ctx, db.EnqueueJobParams{
+	id, err := queries.EnqueueJob(ctx, db.EnqueueJobParams{
 		Kind:      job.Kind,
 		Priority:  int16(job.Priority),
 		Payload:   payload,
