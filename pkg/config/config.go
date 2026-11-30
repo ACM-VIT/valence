@@ -19,6 +19,9 @@ type Config struct {
 
 	DatabaseURL string `env:"DATABASE_URL,notEmpty"`
 
+	InternalAddr string `env:"INTERNAL_ADDR" envDefault:"127.0.0.1:8081"`
+	JudgeSecret  string `env:"JUDGE_SECRET"`
+
 	GitHubClientID     string `env:"GITHUB_CLIENT_ID"`
 	GitHubClientSecret string `env:"GITHUB_CLIENT_SECRET"`
 

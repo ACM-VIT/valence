@@ -30,6 +30,7 @@ func TestCanTransition(t *testing.T) {
 		{compiling, finalized, true}, // compile error
 
 		// Crashes and infrastructure errors.
+		{leased, leased, true}, // a worker can reclaim with a newer queue generation
 		{running, leased, true},
 		{running, retry, true},
 		{retry, leased, true},
@@ -37,6 +38,7 @@ func TestCanTransition(t *testing.T) {
 
 		// Not allowed.
 		{queued, running, false},
+		{queued, "", false},
 		{queued, finalized, false},
 		{queued, retry, false},
 		{compiling, checking, false},

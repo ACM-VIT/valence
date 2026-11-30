@@ -10,7 +10,8 @@ var forward = map[db.SubmissionStatus]db.SubmissionStatus{
 }
 
 func CanTransition(from, to db.SubmissionStatus) bool {
-	if from == db.SubmissionStatusFinalized || from == to {
+	// A newer queue generation may reclaim an attempt that is still leased.
+	if from == db.SubmissionStatusFinalized || (from == to && to != db.SubmissionStatusLeased) {
 		return false
 	}
 	switch to {
@@ -19,5 +20,6 @@ func CanTransition(from, to db.SubmissionStatus) bool {
 	case db.SubmissionStatusRetryableError, db.SubmissionStatusFinalized:
 		return from != db.SubmissionStatusQueued
 	}
-	return forward[from] == to
+	next, ok := forward[from]
+	return ok && next == to
 }

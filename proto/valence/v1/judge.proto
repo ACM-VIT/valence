@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package valence.v1;
+
+service JudgeService {
+  rpc ClaimAttempt(ClaimAttemptRequest) returns (ClaimAttemptResponse) {}
+  rpc ReportProgress(ReportProgressRequest) returns (ReportProgressResponse) {}
+  rpc ReportResult(ReportResultRequest) returns (ReportResultResponse) {}
+}
+
+message ClaimAttemptRequest {
+  int64 submission_id = 1;
+  int32 attempt = 2;
+  string lease_token = 3;
+  int32 lease_generation = 4;
+}
+
+message ClaimAttemptResponse {}
+
+message ReportProgressRequest {
+  int64 submission_id = 1;
+  int32 attempt = 2;
+  string lease_token = 3;
+  string status = 4;
+  optional int32 current_test = 5;
+}
+
+message ReportProgressResponse {}
+
+message JudgeTestResult {
+  int32 ordinal = 1;
+  string verdict = 2;
+  int32 time_ms = 3;
+  int32 memory_kib = 4;
+}
+
+message ReportResultRequest {
+  int64 submission_id = 1;
+  int32 attempt = 2;
+  string lease_token = 3;
+  string verdict = 4;
+  optional int32 time_ms = 5;
+  optional int32 memory_kib = 6;
+  optional string compile_output = 7;
+  repeated JudgeTestResult tests = 8;
+}
+
+message ReportResultResponse {}
