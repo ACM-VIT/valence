@@ -126,14 +126,16 @@ func (*ClaimAttemptResponse) Descriptor() ([]byte, []int) {
 }
 
 type ReportProgressRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SubmissionId  int64                  `protobuf:"varint,1,opt,name=submission_id,json=submissionId,proto3" json:"submission_id,omitempty"`
-	Attempt       int32                  `protobuf:"varint,2,opt,name=attempt,proto3" json:"attempt,omitempty"`
-	LeaseToken    string                 `protobuf:"bytes,3,opt,name=lease_token,json=leaseToken,proto3" json:"lease_token,omitempty"`
-	Status        string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
-	CurrentTest   *int32                 `protobuf:"varint,5,opt,name=current_test,json=currentTest,proto3,oneof" json:"current_test,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	SubmissionId int64                  `protobuf:"varint,1,opt,name=submission_id,json=submissionId,proto3" json:"submission_id,omitempty"`
+	Attempt      int32                  `protobuf:"varint,2,opt,name=attempt,proto3" json:"attempt,omitempty"`
+	LeaseToken   string                 `protobuf:"bytes,3,opt,name=lease_token,json=leaseToken,proto3" json:"lease_token,omitempty"`
+	Status       string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
+	CurrentTest  *int32                 `protobuf:"varint,5,opt,name=current_test,json=currentTest,proto3,oneof" json:"current_test,omitempty"`
+	// Starts at one for each lease and increases with each progress report.
+	ProgressSequence int64 `protobuf:"varint,6,opt,name=progress_sequence,json=progressSequence,proto3" json:"progress_sequence,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ReportProgressRequest) Reset() {
@@ -197,6 +199,13 @@ func (x *ReportProgressRequest) GetStatus() string {
 func (x *ReportProgressRequest) GetCurrentTest() int32 {
 	if x != nil && x.CurrentTest != nil {
 		return *x.CurrentTest
+	}
+	return 0
+}
+
+func (x *ReportProgressRequest) GetProgressSequence() int64 {
+	if x != nil {
+		return x.ProgressSequence
 	}
 	return 0
 }
@@ -453,14 +462,15 @@ const file_valence_v1_judge_proto_rawDesc = "" +
 	"\vlease_token\x18\x03 \x01(\tR\n" +
 	"leaseToken\x12)\n" +
 	"\x10lease_generation\x18\x04 \x01(\x05R\x0fleaseGeneration\"\x16\n" +
-	"\x14ClaimAttemptResponse\"\xc8\x01\n" +
+	"\x14ClaimAttemptResponse\"\xf5\x01\n" +
 	"\x15ReportProgressRequest\x12#\n" +
 	"\rsubmission_id\x18\x01 \x01(\x03R\fsubmissionId\x12\x18\n" +
 	"\aattempt\x18\x02 \x01(\x05R\aattempt\x12\x1f\n" +
 	"\vlease_token\x18\x03 \x01(\tR\n" +
 	"leaseToken\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\tR\x06status\x12&\n" +
-	"\fcurrent_test\x18\x05 \x01(\x05H\x00R\vcurrentTest\x88\x01\x01B\x0f\n" +
+	"\fcurrent_test\x18\x05 \x01(\x05H\x00R\vcurrentTest\x88\x01\x01\x12+\n" +
+	"\x11progress_sequence\x18\x06 \x01(\x03R\x10progressSequenceB\x0f\n" +
 	"\r_current_test\"\x18\n" +
 	"\x16ReportProgressResponse\"}\n" +
 	"\x0fJudgeTestResult\x12\x18\n" +

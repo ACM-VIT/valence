@@ -85,6 +85,10 @@ health server on the same host, use a different port such as
 
 Workers send `Authorization: Bearer <JUDGE_SECRET>` on each `JudgeService`
 request. Use the queue's lease token and generation for `ClaimAttempt`, then
-send that token with progress and results. A repeat final report from the
-same lease succeeds and preserves the first result. A stale lease or an
-invalid transition returns `FailedPrecondition`.
+send that token with progress and results. Start `progress_sequence` at one
+after each claim and increase it for each new progress report. An older or
+repeated sequence, a stale lease, or an invalid transition returns
+`FailedPrecondition`.
+
+A final report can include each test ordinal once. A repeat final report
+from the same lease succeeds and preserves the first result.

@@ -66,16 +66,20 @@ func TestJudgeServiceLifecycle(t *testing.T) {
 		}, judgeTestSecret))
 		return err
 	}
-	progress := func(token, status string) error {
+	progress := func(token, status string, sequence int64, test *int32) error {
 		_, err := client.ReportProgress(ctx, judgeRequest(&v1.ReportProgressRequest{
 			SubmissionId: id, Attempt: 1, LeaseToken: token, Status: status,
+			ProgressSequence: sequence, CurrentTest: test,
 		}, judgeTestSecret))
 		return err
 	}
 	report := func(token, verdict string) error {
 		_, err := client.ReportResult(ctx, judgeRequest(&v1.ReportResultRequest{
 			SubmissionId: id, Attempt: 1, LeaseToken: token, Verdict: verdict,
-			Tests: []*v1.JudgeTestResult{{Ordinal: 1, Verdict: verdict, TimeMs: 10, MemoryKib: 64}},
+			Tests: []*v1.JudgeTestResult{
+				{Ordinal: 1, Verdict: "AC", TimeMs: 10, MemoryKib: 64},
+				{Ordinal: 2, Verdict: verdict, TimeMs: 10, MemoryKib: 64},
+			},
 		}, judgeTestSecret))
 		return err
 	}
@@ -92,21 +96,41 @@ func TestJudgeServiceLifecycle(t *testing.T) {
 		}
 	}
 
-	failedPrecondition(progress("lease-a", "running"))
+	failedPrecondition(progress("lease-a", "running", 1, ptr[int32](1)))
 	must(claim("lease-a", 1))
 	must(claim("lease-b", 2)) // Reclaim before the first worker reports progress.
 	failedPrecondition(claim("lease-a", 1))
-	failedPrecondition(progress("lease-a", "compiling"))
+	failedPrecondition(progress("lease-a", "compiling", 1, nil))
 	failedPrecondition(report("lease-a", "AC"))
 
-	must(progress("lease-b", "compiling"))
+	must(progress("lease-b", "compiling", 1, nil))
+	must(progress("lease-b", "running", 2, ptr[int32](1)))
+	must(progress("lease-b", "checking", 3, ptr[int32](1)))
+	must(progress("lease-b", "running", 4, ptr[int32](2)))
+	failedPrecondition(progress("lease-b", "checking", 3, ptr[int32](1)))
+
+	running, err := q.GetSubmission(ctx, id)
+	must(err)
+	if running.Status != db.SubmissionStatusRunning || running.CurrentTest == nil || *running.CurrentTest != 2 {
+		t.Fatalf("delayed report changed current progress: %+v", running)
+	}
+	must(progress("lease-b", "checking", 5, ptr[int32](2)))
+
+	_, err = client.ReportResult(ctx, judgeRequest(&v1.ReportResultRequest{
+		SubmissionId: id, Attempt: 1, LeaseToken: "lease-b", Verdict: "WA",
+		Tests: []*v1.JudgeTestResult{{Ordinal: 1, Verdict: "AC"}, {Ordinal: 1, Verdict: "WA"}},
+	}, judgeTestSecret))
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("want invalid argument for duplicate ordinals, got %v", err)
+	}
+
 	must(report("lease-b", "WA"))
 	before, err := q.GetSubmission(ctx, id)
 	must(err)
 	beforeTests, err := q.ListTestResults(ctx, db.ListTestResultsParams{SubmissionID: id, Attempt: 1})
 	must(err)
 	if before.Status != db.SubmissionStatusFinalized || !before.Verdict.Valid ||
-		before.Verdict.Verdict != db.VerdictWA || len(beforeTests) != 1 || beforeTests[0].Verdict != db.VerdictWA {
+		before.Verdict.Verdict != db.VerdictWA || len(beforeTests) != 2 || beforeTests[1].Verdict != db.VerdictWA {
 		t.Fatalf("unexpected final result: %+v, tests %+v", before, beforeTests)
 	}
 

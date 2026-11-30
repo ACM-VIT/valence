@@ -88,11 +88,14 @@ func (s *judgeService) ReportProgress(ctx context.Context, req *connect.Request[
 	if in.CurrentTest != nil && *in.CurrentTest <= 0 {
 		return nil, invalidJudgeRequest("current_test must be positive when provided")
 	}
+	if in.ProgressSequence <= 0 {
+		return nil, invalidJudgeRequest("positive progress_sequence required")
+	}
 	attempt, err := s.q.GetAttempt(ctx, key)
 	if err != nil {
 		return nil, judgeRPCError(ctx, err)
 	}
-	err = s.store.SetStatus(ctx, key.SubmissionID, key.Attempt, in.LeaseToken,
+	err = s.store.SetStatus(ctx, key.SubmissionID, key.Attempt, in.LeaseToken, in.ProgressSequence,
 		attempt.Status, db.SubmissionStatus(in.Status), in.CurrentTest)
 	if err != nil {
 		return nil, judgeRPCError(ctx, err)
@@ -139,11 +142,16 @@ func judgeResult(in *v1.ReportResultRequest) (Result, error) {
 		return Result{}, invalidJudgeRequest("invalid compile_output")
 	}
 	tests := make([]TestResult, 0, len(in.Tests))
+	seen := make(map[int32]struct{}, len(in.Tests))
 	for _, test := range in.Tests {
 		testVerdict := db.Verdict(test.GetVerdict())
 		if test.GetOrdinal() <= 0 || !validJudgeVerdict(testVerdict) || test.GetTimeMs() < 0 || test.GetMemoryKib() < 0 {
 			return Result{}, invalidJudgeRequest("invalid test result")
 		}
+		if _, duplicate := seen[test.Ordinal]; duplicate {
+			return Result{}, invalidJudgeRequest("duplicate test ordinal")
+		}
+		seen[test.Ordinal] = struct{}{}
 		tests = append(tests, TestResult{
 			Ordinal: test.Ordinal, Verdict: testVerdict, TimeMS: test.TimeMs, MemoryKiB: test.MemoryKib,
 		})

@@ -84,8 +84,8 @@ func TestJudgingLifecycle(t *testing.T) {
 		{db.SubmissionStatusRunning, db.SubmissionStatusChecking, ptr[int32](1)},
 		{db.SubmissionStatusChecking, db.SubmissionStatusRunning, ptr[int32](2)},
 	}
-	for _, st := range steps {
-		if err := s.SetStatus(ctx, id, 1, tok, st.from, st.to, st.test); err != nil {
+	for i, st := range steps {
+		if err := s.SetStatus(ctx, id, 1, tok, int64(i+1), st.from, st.to, st.test); err != nil {
 			t.Fatalf("%s → %s: %v", st.from, st.to, err)
 		}
 	}
@@ -95,10 +95,10 @@ func TestJudgingLifecycle(t *testing.T) {
 	}
 
 	// Rule-breaking and out-of-date changes are refused.
-	if err := s.SetStatus(ctx, id, 1, tok, db.SubmissionStatusRunning, db.SubmissionStatusQueued, nil); !errors.Is(err, ErrBadTransition) {
+	if err := s.SetStatus(ctx, id, 1, tok, 5, db.SubmissionStatusRunning, db.SubmissionStatusQueued, nil); !errors.Is(err, ErrBadTransition) {
 		t.Errorf("running → queued: got %v, want ErrBadTransition", err)
 	}
-	if err := s.SetStatus(ctx, id, 1, tok, db.SubmissionStatusCompiling, db.SubmissionStatusRunning, nil); !errors.Is(err, ErrStale) {
+	if err := s.SetStatus(ctx, id, 1, tok, 5, db.SubmissionStatusCompiling, db.SubmissionStatusRunning, nil); !errors.Is(err, ErrStale) {
 		t.Errorf("stale from-status: got %v, want ErrStale", err)
 	}
 
@@ -132,7 +132,7 @@ func TestJudgingLifecycle(t *testing.T) {
 		t.Errorf("finalized → leased: got %v, want ErrBadTransition", err)
 	}
 	// And leased is only reached through Claim, which records the generation.
-	if err := s.SetStatus(ctx, id, 1, tok, db.SubmissionStatusRunning, db.SubmissionStatusLeased, nil); !errors.Is(err, ErrBadTransition) {
+	if err := s.SetStatus(ctx, id, 1, tok, 5, db.SubmissionStatusRunning, db.SubmissionStatusLeased, nil); !errors.Is(err, ErrBadTransition) {
 		t.Errorf("SetStatus to leased: got %v, want ErrBadTransition", err)
 	}
 }
@@ -157,7 +157,7 @@ func TestFinalizeNeedsLease(t *testing.T) {
 	if err := s.Claim(ctx, id, 1, "lease-a", 0, db.SubmissionStatusQueued); !errors.Is(err, ErrNoLease) {
 		t.Errorf("Claim without generation: got %v, want ErrNoLease", err)
 	}
-	if err := s.SetStatus(ctx, id, 1, "", db.SubmissionStatusLeased, db.SubmissionStatusCompiling, nil); !errors.Is(err, ErrNoLease) {
+	if err := s.SetStatus(ctx, id, 1, "", 1, db.SubmissionStatusLeased, db.SubmissionStatusCompiling, nil); !errors.Is(err, ErrNoLease) {
 		t.Errorf("SetStatus without token: got %v, want ErrNoLease", err)
 	}
 
@@ -184,14 +184,14 @@ func TestOldWorkerLosesAttempt(t *testing.T) {
 		}
 	}
 	must(s.Claim(ctx, id, 1, "lease-a", 1, db.SubmissionStatusQueued))
-	must(s.SetStatus(ctx, id, 1, "lease-a", db.SubmissionStatusLeased, db.SubmissionStatusCompiling, nil))
+	must(s.SetStatus(ctx, id, 1, "lease-a", 1, db.SubmissionStatusLeased, db.SubmissionStatusCompiling, nil))
 
 	// Worker B takes over (queue lease attempt 2) and gets back to compiling.
 	must(s.Claim(ctx, id, 1, "lease-b", 2, db.SubmissionStatusCompiling))
-	must(s.SetStatus(ctx, id, 1, "lease-b", db.SubmissionStatusLeased, db.SubmissionStatusCompiling, nil))
+	must(s.SetStatus(ctx, id, 1, "lease-b", 1, db.SubmissionStatusLeased, db.SubmissionStatusCompiling, nil))
 
 	// A wakes up. The status matches what it expects, but the lease is B's.
-	if err := s.SetStatus(ctx, id, 1, "lease-a", db.SubmissionStatusCompiling, db.SubmissionStatusRunning, ptr[int32](1)); !errors.Is(err, ErrStale) {
+	if err := s.SetStatus(ctx, id, 1, "lease-a", 2, db.SubmissionStatusCompiling, db.SubmissionStatusRunning, ptr[int32](1)); !errors.Is(err, ErrStale) {
 		t.Errorf("old worker SetStatus: got %v, want ErrStale", err)
 	}
 	ce := Result{Verdict: db.VerdictCE, Tests: nil}
@@ -227,13 +227,13 @@ func TestDelayedClaimFromOldLease(t *testing.T) {
 
 	// Worker A (lease attempt 1) gets to running, then its lease expires.
 	must(s.Claim(ctx, id, 1, "lease-a", 1, db.SubmissionStatusQueued))
-	must(s.SetStatus(ctx, id, 1, "lease-a", db.SubmissionStatusLeased, db.SubmissionStatusCompiling, nil))
-	must(s.SetStatus(ctx, id, 1, "lease-a", db.SubmissionStatusCompiling, db.SubmissionStatusRunning, ptr[int32](1)))
+	must(s.SetStatus(ctx, id, 1, "lease-a", 1, db.SubmissionStatusLeased, db.SubmissionStatusCompiling, nil))
+	must(s.SetStatus(ctx, id, 1, "lease-a", 2, db.SubmissionStatusCompiling, db.SubmissionStatusRunning, ptr[int32](1)))
 
 	// Worker B (lease attempt 2) takes over from running and gets back to running.
 	must(s.Claim(ctx, id, 1, "lease-b", 2, db.SubmissionStatusRunning))
-	must(s.SetStatus(ctx, id, 1, "lease-b", db.SubmissionStatusLeased, db.SubmissionStatusCompiling, nil))
-	must(s.SetStatus(ctx, id, 1, "lease-b", db.SubmissionStatusCompiling, db.SubmissionStatusRunning, ptr[int32](1)))
+	must(s.SetStatus(ctx, id, 1, "lease-b", 1, db.SubmissionStatusLeased, db.SubmissionStatusCompiling, nil))
+	must(s.SetStatus(ctx, id, 1, "lease-b", 2, db.SubmissionStatusCompiling, db.SubmissionStatusRunning, ptr[int32](1)))
 
 	// A's delayed re-claim from running arrives now. Status alone would let it in.
 	if err := s.Claim(ctx, id, 1, "lease-a", 1, db.SubmissionStatusRunning); !errors.Is(err, ErrStale) {

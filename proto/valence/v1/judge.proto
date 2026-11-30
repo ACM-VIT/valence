@@ -23,6 +23,8 @@ message ReportProgressRequest {
   string lease_token = 3;
   string status = 4;
   optional int32 current_test = 5;
+  // Starts at one for each lease and increases with each progress report.
+  int64 progress_sequence = 6;
 }
 
 message ReportProgressResponse {}
