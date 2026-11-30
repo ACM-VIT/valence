@@ -61,8 +61,8 @@ func (q *Queries) CreateAttempt(ctx context.Context, arg CreateAttemptParams) er
 }
 
 const createSubmission = `-- name: CreateSubmission :one
-INSERT INTO submissions (user_id, problem_id, problem_revision, language, source)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO submissions (user_id, problem_id, problem_revision, language, source, source_hash)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id
 `
 
@@ -72,6 +72,7 @@ type CreateSubmissionParams struct {
 	ProblemRevision int32
 	Language        string
 	Source          string
+	SourceHash      *string
 }
 
 func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionParams) (int64, error) {
@@ -81,6 +82,7 @@ func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionPara
 		arg.ProblemRevision,
 		arg.Language,
 		arg.Source,
+		arg.SourceHash,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -184,8 +186,34 @@ func (q *Queries) GetAttempt(ctx context.Context, arg GetAttemptParams) (Submiss
 	return i, err
 }
 
+const getProblemForSubmission = `-- name: GetProblemForSubmission :one
+SELECT id, revision
+FROM problems
+WHERE slug = $1
+    AND (visibility = 'public' OR $2::boolean)
+FOR SHARE
+`
+
+type GetProblemForSubmissionParams struct {
+	Slug           string
+	IncludePrivate bool
+}
+
+type GetProblemForSubmissionRow struct {
+	ID       int64
+	Revision int32
+}
+
+// Keep the selected revision and visibility stable until the submit commits.
+func (q *Queries) GetProblemForSubmission(ctx context.Context, arg GetProblemForSubmissionParams) (GetProblemForSubmissionRow, error) {
+	row := q.db.QueryRow(ctx, getProblemForSubmission, arg.Slug, arg.IncludePrivate)
+	var i GetProblemForSubmissionRow
+	err := row.Scan(&i.ID, &i.Revision)
+	return i, err
+}
+
 const getSubmission = `-- name: GetSubmission :one
-SELECT id, user_id, problem_id, problem_revision, language, source, attempt, status, verdict, time_ms, memory_kib, current_test, created_at, judged_at FROM submissions WHERE id = $1
+SELECT id, user_id, problem_id, problem_revision, language, source, attempt, status, verdict, time_ms, memory_kib, current_test, created_at, judged_at, source_hash FROM submissions WHERE id = $1
 `
 
 func (q *Queries) GetSubmission(ctx context.Context, id int64) (Submission, error) {
@@ -206,6 +234,7 @@ func (q *Queries) GetSubmission(ctx context.Context, id int64) (Submission, erro
 		&i.CurrentTest,
 		&i.CreatedAt,
 		&i.JudgedAt,
+		&i.SourceHash,
 	)
 	return i, err
 }

@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"strings"
 
@@ -25,7 +26,8 @@ type Config struct {
 	GoogleClientSecret   string   `env:"GOOGLE_CLIENT_SECRET"`
 	GoogleAllowedDomains []string `env:"GOOGLE_ALLOWED_DOMAINS" envSeparator:","`
 
-	BlobDir string `env:"BLOB_DIR" envDefault:".data/blobs"`
+	BlobDir    string `env:"BLOB_DIR" envDefault:".data/blobs"`
+	MaxCodeKiB int    `env:"MAX_CODE_KIB" envDefault:"64"`
 }
 
 func Load() (Config, error) {
@@ -62,6 +64,9 @@ func (c Config) validate() error {
 	}
 	if c.GoogleEnabled() && len(c.GoogleAllowedDomains) == 0 {
 		errs = append(errs, errors.New("GOOGLE_ALLOWED_DOMAINS must list at least one domain when Google login is on"))
+	}
+	if c.MaxCodeKiB <= 0 || c.MaxCodeKiB > math.MaxInt/1024 {
+		errs = append(errs, errors.New("MAX_CODE_KIB is out of range"))
 	}
 	return errors.Join(errs...)
 }

@@ -16,11 +16,13 @@ import (
 	"github.com/ACM-VIT/valence/gen/go/valence/v1/valencev1connect"
 	"github.com/ACM-VIT/valence/pkg/blob"
 	"github.com/ACM-VIT/valence/pkg/config"
+	"github.com/ACM-VIT/valence/pkg/queue/pgqueue"
 	"github.com/ACM-VIT/valence/pkg/server"
 	"github.com/ACM-VIT/valence/pkg/session"
 	"github.com/ACM-VIT/valence/pkg/version"
 	"github.com/ACM-VIT/valence/services/api/internal/auth"
 	"github.com/ACM-VIT/valence/services/api/internal/problems"
+	"github.com/ACM-VIT/valence/services/api/internal/submissions"
 )
 
 func main() {
@@ -88,6 +90,12 @@ func run() error {
 		return fmt.Errorf("blob store: %w", err)
 	}
 	mux.Handle(valencev1connect.NewProblemServiceHandler(problems.NewService(pool, blobs)))
+
+	jobs := pgqueue.New(pool)
+	defer jobs.Close()
+	mux.Handle(valencev1connect.NewSubmissionServiceHandler(
+		submissions.NewService(pool, blobs, jobs.EnqueueTx, cfg.MaxCodeKiB),
+	))
 
 	slog.Info("API starting",
 		"version", version.String(),
