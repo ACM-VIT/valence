@@ -8,6 +8,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
@@ -109,6 +110,71 @@ func TestSubmitSolutionQueuesJob(t *testing.T) {
 	body, err := io.ReadAll(reader)
 	if err != nil || string(body) != source {
 		t.Fatalf("unexpected blob %q, err %v", body, err)
+	}
+}
+
+type blobStoreAfterPut struct {
+	blob.Store
+	afterPut func(context.Context) error
+}
+
+func (s blobStoreAfterPut) Put(ctx context.Context, source io.Reader) (blob.Key, int64, error) {
+	key, size, err := s.Store.Put(ctx, source)
+	if err != nil {
+		return key, size, err
+	}
+	return key, size, s.afterPut(ctx)
+}
+
+func TestSubmitSolutionRechecksProblemAfterSourceWrite(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		visibility string
+	}{
+		{"uses the latest revision", "public"},
+		{"rejects a problem that became private", "private"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pool, blobs, ctx, slug := submitFixture(t, "public")
+			jobs := pgqueue.New(pool)
+			t.Cleanup(jobs.Close)
+
+			writeCompleted := false
+			store := blobStoreAfterPut{Store: blobs, afterPut: func(ctx context.Context) error {
+				// The problem edit must be able to commit before Put returns.
+				editCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+				defer cancel()
+				_, err := pool.Exec(editCtx,
+					`UPDATE problems SET visibility = $1, revision = revision + 1 WHERE slug = $2`,
+					tc.visibility, slug)
+				writeCompleted = err == nil
+				return err
+			}}
+			service := NewService(pool, store, jobs.EnqueueTx, 1)
+			res, err := service.SubmitSolution(ctx, connect.NewRequest(&v1.SubmitSolutionRequest{
+				ProblemSlug: slug, Language: "python3", Source: "print(1)",
+			}))
+			if !writeCompleted {
+				t.Fatalf("problem edit could not commit during Put: %v", err)
+			}
+			if tc.visibility == "private" {
+				if connect.CodeOf(err) != connect.CodeNotFound {
+					t.Fatalf("wanted NotFound, got %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			id := res.Msg.GetSubmissionId()
+			t.Cleanup(func() {
+				_, _ = pool.Exec(context.Background(), `DELETE FROM jobs WHERE dedupe_key = $1`, fmt.Sprintf("judge:%d:1", id))
+			})
+			submission, err := db.New(pool).GetSubmission(ctx, id)
+			if err != nil || submission.ProblemRevision != 2 {
+				t.Fatalf("wanted problem revision 2, got %d, err %v", submission.ProblemRevision, err)
+			}
+		})
 	}
 }
 

@@ -53,30 +53,47 @@ func (s *Service) SubmitSolution(
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("source exceeds the size limit"))
 	}
 
+	id, err := s.queueSubmission(ctx, user.ID, in)
+	if err != nil {
+		var rpcErr *connect.Error
+		if errors.As(err, &rpcErr) {
+			return nil, rpcErr
+		}
+		slog.ErrorContext(ctx, "submit solution", "err", err)
+		return nil, connect.NewError(connect.CodeInternal, errors.New("could not submit solution"))
+	}
+
+	return connect.NewResponse(&v1.SubmitSolutionResponse{SubmissionId: id}), nil
+}
+
+func (s *Service) queueSubmission(ctx context.Context, userID int64, in *v1.SubmitSolutionRequest) (int64, error) {
 	const firstAttempt = 1
 	_, roleErr := auth.RequireRole(ctx, "setter")
-	var id int64
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		q := db.New(tx)
-		problem, err := q.GetProblemForSubmission(ctx, db.GetProblemForSubmissionParams{
-			Slug:           in.ProblemSlug,
-			IncludePrivate: roleErr == nil,
-		})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return connect.NewError(connect.CodeNotFound, errors.New("problem not found"))
-		}
-		if err != nil {
-			return fmt.Errorf("lookup problem: %w", err)
-		}
+	params := db.GetProblemForSubmissionParams{
+		Slug:           in.ProblemSlug,
+		IncludePrivate: roleErr == nil,
+	}
+	// Check access before writing the source. The pool query releases its
+	// connection and row lock before Put starts.
+	if _, err := findProblemForSubmission(ctx, db.New(s.pool), params); err != nil {
+		return 0, err
+	}
+	key, _, err := s.blobs.Put(ctx, strings.NewReader(in.Source))
+	if err != nil {
+		return 0, fmt.Errorf("store source: %w", err)
+	}
+	hash := string(key)
 
-		key, _, err := s.blobs.Put(ctx, strings.NewReader(in.Source))
+	var id int64
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		// Recheck visibility and hold the current revision through commit.
+		problem, err := findProblemForSubmission(ctx, q, params)
 		if err != nil {
-			return fmt.Errorf("store source: %w", err)
+			return err
 		}
-		hash := string(key)
-		// New submissions keep their source in the blob store.
 		id, err = q.CreateSubmission(ctx, db.CreateSubmissionParams{
-			UserID:          user.ID,
+			UserID:          userID,
 			ProblemID:       problem.ID,
 			ProblemRevision: problem.Revision,
 			Language:        in.Language,
@@ -98,14 +115,16 @@ func (s *Service) SubmitSolution(
 		}
 		return nil
 	})
-	if err != nil {
-		var rpcErr *connect.Error
-		if errors.As(err, &rpcErr) {
-			return nil, rpcErr
-		}
-		slog.ErrorContext(ctx, "submit solution", "err", err)
-		return nil, connect.NewError(connect.CodeInternal, errors.New("could not submit solution"))
-	}
+	return id, err
+}
 
-	return connect.NewResponse(&v1.SubmitSolutionResponse{SubmissionId: id}), nil
+func findProblemForSubmission(ctx context.Context, q *db.Queries, params db.GetProblemForSubmissionParams) (db.GetProblemForSubmissionRow, error) {
+	problem, err := q.GetProblemForSubmission(ctx, params)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem, connect.NewError(connect.CodeNotFound, errors.New("problem not found"))
+	}
+	if err != nil {
+		return problem, fmt.Errorf("lookup problem: %w", err)
+	}
+	return problem, nil
 }
