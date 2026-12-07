@@ -242,22 +242,24 @@ func (q *Queries) GetSubmission(ctx context.Context, id int64) (Submission, erro
 }
 
 const insertTestResults = `-- name: InsertTestResults :exec
-INSERT INTO test_results (submission_id, attempt, ordinal, verdict, time_ms, memory_kib)
+INSERT INTO test_results (submission_id, attempt, ordinal, verdict, time_ms, memory_kib, checker_message)
 SELECT $1, $2,
         unnest($3::integer[]),
         unnest($4::text[])::verdict,
         unnest($5::integer[]),
-        unnest($6::integer[])
+        unnest($6::integer[]),
+        NULLIF(unnest($7::text[]), '')
 ON CONFLICT DO NOTHING
 `
 
 type InsertTestResultsParams struct {
-	SubmissionID int64
-	Attempt      int32
-	Ordinals     []int32
-	Verdicts     []string
-	TimesMs      []int32
-	MemoriesKib  []int32
+	SubmissionID    int64
+	Attempt         int32
+	Ordinals        []int32
+	Verdicts        []string
+	TimesMs         []int32
+	MemoriesKib     []int32
+	CheckerMessages []string
 }
 
 func (q *Queries) InsertTestResults(ctx context.Context, arg InsertTestResultsParams) error {
@@ -268,14 +270,25 @@ func (q *Queries) InsertTestResults(ctx context.Context, arg InsertTestResultsPa
 		arg.Verdicts,
 		arg.TimesMs,
 		arg.MemoriesKib,
+		arg.CheckerMessages,
 	)
 	return err
 }
 
 const listTestResults = `-- name: ListTestResults :many
-SELECT submission_id, attempt, ordinal, verdict, time_ms, memory_kib FROM test_results
-WHERE submission_id = $1 AND attempt = $2
-ORDER BY ordinal
+SELECT r.submission_id, r.attempt, r.ordinal, r.verdict, r.time_ms, r.memory_kib, r.checker_message, EXISTS (
+    SELECT 1
+    FROM problems p
+    JOIN tests t ON t.problem_id = p.id
+    WHERE p.id = s.problem_id
+        AND p.revision = s.problem_revision
+        AND t.ordinal = r.ordinal
+        AND t.is_sample
+) AS is_sample
+FROM test_results r
+JOIN submissions s ON s.id = r.submission_id
+WHERE r.submission_id = $1 AND r.attempt = $2
+ORDER BY r.ordinal
 `
 
 type ListTestResultsParams struct {
@@ -283,15 +296,26 @@ type ListTestResultsParams struct {
 	Attempt      int32
 }
 
-func (q *Queries) ListTestResults(ctx context.Context, arg ListTestResultsParams) ([]TestResult, error) {
+type ListTestResultsRow struct {
+	SubmissionID   int64
+	Attempt        int32
+	Ordinal        int32
+	Verdict        Verdict
+	TimeMs         int32
+	MemoryKib      int32
+	CheckerMessage *string
+	IsSample       bool
+}
+
+func (q *Queries) ListTestResults(ctx context.Context, arg ListTestResultsParams) ([]ListTestResultsRow, error) {
 	rows, err := q.db.Query(ctx, listTestResults, arg.SubmissionID, arg.Attempt)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []TestResult
+	var items []ListTestResultsRow
 	for rows.Next() {
-		var i TestResult
+		var i ListTestResultsRow
 		if err := rows.Scan(
 			&i.SubmissionID,
 			&i.Attempt,
@@ -299,6 +323,8 @@ func (q *Queries) ListTestResults(ctx context.Context, arg ListTestResultsParams
 			&i.Verdict,
 			&i.TimeMs,
 			&i.MemoryKib,
+			&i.CheckerMessage,
+			&i.IsSample,
 		); err != nil {
 			return nil, err
 		}

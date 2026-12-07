@@ -247,13 +247,14 @@ func (*ReportProgressResponse) Descriptor() ([]byte, []int) {
 }
 
 type JudgeTestResult struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Ordinal       int32                  `protobuf:"varint,1,opt,name=ordinal,proto3" json:"ordinal,omitempty"`
-	Verdict       string                 `protobuf:"bytes,2,opt,name=verdict,proto3" json:"verdict,omitempty"`
-	TimeMs        int32                  `protobuf:"varint,3,opt,name=time_ms,json=timeMs,proto3" json:"time_ms,omitempty"`
-	MemoryKib     int32                  `protobuf:"varint,4,opt,name=memory_kib,json=memoryKib,proto3" json:"memory_kib,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Ordinal        int32                  `protobuf:"varint,1,opt,name=ordinal,proto3" json:"ordinal,omitempty"`
+	Verdict        string                 `protobuf:"bytes,2,opt,name=verdict,proto3" json:"verdict,omitempty"`
+	TimeMs         int32                  `protobuf:"varint,3,opt,name=time_ms,json=timeMs,proto3" json:"time_ms,omitempty"`
+	MemoryKib      int32                  `protobuf:"varint,4,opt,name=memory_kib,json=memoryKib,proto3" json:"memory_kib,omitempty"`
+	CheckerMessage string                 `protobuf:"bytes,5,opt,name=checker_message,json=checkerMessage,proto3" json:"checker_message,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *JudgeTestResult) Reset() {
@@ -312,6 +313,13 @@ func (x *JudgeTestResult) GetMemoryKib() int32 {
 		return x.MemoryKib
 	}
 	return 0
+}
+
+func (x *JudgeTestResult) GetCheckerMessage() string {
+	if x != nil {
+		return x.CheckerMessage
+	}
+	return ""
 }
 
 type ReportResultRequest struct {
@@ -472,13 +480,14 @@ const file_valence_v1_judge_proto_rawDesc = "" +
 	"\fcurrent_test\x18\x05 \x01(\x05H\x00R\vcurrentTest\x88\x01\x01\x12+\n" +
 	"\x11progress_sequence\x18\x06 \x01(\x03R\x10progressSequenceB\x0f\n" +
 	"\r_current_test\"\x18\n" +
-	"\x16ReportProgressResponse\"}\n" +
+	"\x16ReportProgressResponse\"\xa6\x01\n" +
 	"\x0fJudgeTestResult\x12\x18\n" +
 	"\aordinal\x18\x01 \x01(\x05R\aordinal\x12\x18\n" +
 	"\averdict\x18\x02 \x01(\tR\averdict\x12\x17\n" +
 	"\atime_ms\x18\x03 \x01(\x05R\x06timeMs\x12\x1d\n" +
 	"\n" +
-	"memory_kib\x18\x04 \x01(\x05R\tmemoryKib\"\xde\x02\n" +
+	"memory_kib\x18\x04 \x01(\x05R\tmemoryKib\x12'\n" +
+	"\x0fchecker_message\x18\x05 \x01(\tR\x0echeckerMessage\"\xde\x02\n" +
 	"\x13ReportResultRequest\x12#\n" +
 	"\rsubmission_id\x18\x01 \x01(\x03R\fsubmissionId\x12\x18\n" +
 	"\aattempt\x18\x02 \x01(\x05R\aattempt\x12\x1f\n" +

@@ -295,12 +295,13 @@ type Test struct {
 }
 
 type TestResult struct {
-	SubmissionID int64
-	Attempt      int32
-	Ordinal      int32
-	Verdict      Verdict
-	TimeMs       int32
-	MemoryKib    int32
+	SubmissionID   int64
+	Attempt        int32
+	Ordinal        int32
+	Verdict        Verdict
+	TimeMs         int32
+	MemoryKib      int32
+	CheckerMessage *string
 }
 
 type User struct {

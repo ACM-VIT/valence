@@ -148,12 +148,17 @@ func judgeResult(in *v1.ReportResultRequest) (Result, error) {
 		if test.GetOrdinal() <= 0 || !validJudgeVerdict(testVerdict) || test.GetTimeMs() < 0 || test.GetMemoryKib() < 0 {
 			return Result{}, invalidJudgeRequest("invalid test result")
 		}
+		message := test.GetCheckerMessage()
+		if len(message) > 4096 || strings.ContainsRune(message, '\x00') {
+			return Result{}, invalidJudgeRequest("invalid checker_message")
+		}
 		if _, duplicate := seen[test.Ordinal]; duplicate {
 			return Result{}, invalidJudgeRequest("duplicate test ordinal")
 		}
 		seen[test.Ordinal] = struct{}{}
 		tests = append(tests, TestResult{
 			Ordinal: test.Ordinal, Verdict: testVerdict, TimeMS: test.TimeMs, MemoryKiB: test.MemoryKib,
+			CheckerMessage: message,
 		})
 	}
 	return Result{

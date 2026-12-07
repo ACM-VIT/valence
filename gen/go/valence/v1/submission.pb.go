@@ -9,6 +9,7 @@ package valencev1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -125,20 +126,450 @@ func (x *SubmitSolutionResponse) GetSubmissionId() int64 {
 	return 0
 }
 
+type SubmissionSummary struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	ProblemId     int64                  `protobuf:"varint,2,opt,name=problem_id,json=problemId,proto3" json:"problem_id,omitempty"`
+	Language      string                 `protobuf:"bytes,3,opt,name=language,proto3" json:"language,omitempty"`
+	Status        string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
+	Verdict       *string                `protobuf:"bytes,5,opt,name=verdict,proto3,oneof" json:"verdict,omitempty"`
+	TimeMs        *int32                 `protobuf:"varint,6,opt,name=time_ms,json=timeMs,proto3,oneof" json:"time_ms,omitempty"`
+	MemoryKib     *int32                 `protobuf:"varint,7,opt,name=memory_kib,json=memoryKib,proto3,oneof" json:"memory_kib,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SubmissionSummary) Reset() {
+	*x = SubmissionSummary{}
+	mi := &file_valence_v1_submission_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubmissionSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubmissionSummary) ProtoMessage() {}
+
+func (x *SubmissionSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_valence_v1_submission_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubmissionSummary.ProtoReflect.Descriptor instead.
+func (*SubmissionSummary) Descriptor() ([]byte, []int) {
+	return file_valence_v1_submission_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *SubmissionSummary) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *SubmissionSummary) GetProblemId() int64 {
+	if x != nil {
+		return x.ProblemId
+	}
+	return 0
+}
+
+func (x *SubmissionSummary) GetLanguage() string {
+	if x != nil {
+		return x.Language
+	}
+	return ""
+}
+
+func (x *SubmissionSummary) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *SubmissionSummary) GetVerdict() string {
+	if x != nil && x.Verdict != nil {
+		return *x.Verdict
+	}
+	return ""
+}
+
+func (x *SubmissionSummary) GetTimeMs() int32 {
+	if x != nil && x.TimeMs != nil {
+		return *x.TimeMs
+	}
+	return 0
+}
+
+func (x *SubmissionSummary) GetMemoryKib() int32 {
+	if x != nil && x.MemoryKib != nil {
+		return *x.MemoryKib
+	}
+	return 0
+}
+
+func (x *SubmissionSummary) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+type SubmissionTestResult struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Verdict        string                 `protobuf:"bytes,1,opt,name=verdict,proto3" json:"verdict,omitempty"`
+	TimeMs         *int32                 `protobuf:"varint,2,opt,name=time_ms,json=timeMs,proto3,oneof" json:"time_ms,omitempty"`
+	MemoryKib      *int32                 `protobuf:"varint,3,opt,name=memory_kib,json=memoryKib,proto3,oneof" json:"memory_kib,omitempty"`
+	CheckerMessage *string                `protobuf:"bytes,4,opt,name=checker_message,json=checkerMessage,proto3,oneof" json:"checker_message,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *SubmissionTestResult) Reset() {
+	*x = SubmissionTestResult{}
+	mi := &file_valence_v1_submission_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubmissionTestResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubmissionTestResult) ProtoMessage() {}
+
+func (x *SubmissionTestResult) ProtoReflect() protoreflect.Message {
+	mi := &file_valence_v1_submission_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubmissionTestResult.ProtoReflect.Descriptor instead.
+func (*SubmissionTestResult) Descriptor() ([]byte, []int) {
+	return file_valence_v1_submission_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SubmissionTestResult) GetVerdict() string {
+	if x != nil {
+		return x.Verdict
+	}
+	return ""
+}
+
+func (x *SubmissionTestResult) GetTimeMs() int32 {
+	if x != nil && x.TimeMs != nil {
+		return *x.TimeMs
+	}
+	return 0
+}
+
+func (x *SubmissionTestResult) GetMemoryKib() int32 {
+	if x != nil && x.MemoryKib != nil {
+		return *x.MemoryKib
+	}
+	return 0
+}
+
+func (x *SubmissionTestResult) GetCheckerMessage() string {
+	if x != nil && x.CheckerMessage != nil {
+		return *x.CheckerMessage
+	}
+	return ""
+}
+
+type GetSubmissionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSubmissionRequest) Reset() {
+	*x = GetSubmissionRequest{}
+	mi := &file_valence_v1_submission_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSubmissionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSubmissionRequest) ProtoMessage() {}
+
+func (x *GetSubmissionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_valence_v1_submission_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSubmissionRequest.ProtoReflect.Descriptor instead.
+func (*GetSubmissionRequest) Descriptor() ([]byte, []int) {
+	return file_valence_v1_submission_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetSubmissionRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type GetSubmissionResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Submission    *SubmissionSummary      `protobuf:"bytes,1,opt,name=submission,proto3" json:"submission,omitempty"`
+	CompileOutput *string                 `protobuf:"bytes,2,opt,name=compile_output,json=compileOutput,proto3,oneof" json:"compile_output,omitempty"`
+	Tests         []*SubmissionTestResult `protobuf:"bytes,3,rep,name=tests,proto3" json:"tests,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSubmissionResponse) Reset() {
+	*x = GetSubmissionResponse{}
+	mi := &file_valence_v1_submission_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSubmissionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSubmissionResponse) ProtoMessage() {}
+
+func (x *GetSubmissionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_valence_v1_submission_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSubmissionResponse.ProtoReflect.Descriptor instead.
+func (*GetSubmissionResponse) Descriptor() ([]byte, []int) {
+	return file_valence_v1_submission_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetSubmissionResponse) GetSubmission() *SubmissionSummary {
+	if x != nil {
+		return x.Submission
+	}
+	return nil
+}
+
+func (x *GetSubmissionResponse) GetCompileOutput() string {
+	if x != nil && x.CompileOutput != nil {
+		return *x.CompileOutput
+	}
+	return ""
+}
+
+func (x *GetSubmissionResponse) GetTests() []*SubmissionTestResult {
+	if x != nil {
+		return x.Tests
+	}
+	return nil
+}
+
+type ListMySubmissionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProblemSlug   string                 `protobuf:"bytes,1,opt,name=problem_slug,json=problemSlug,proto3" json:"problem_slug,omitempty"`
+	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string                 `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMySubmissionsRequest) Reset() {
+	*x = ListMySubmissionsRequest{}
+	mi := &file_valence_v1_submission_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMySubmissionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMySubmissionsRequest) ProtoMessage() {}
+
+func (x *ListMySubmissionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_valence_v1_submission_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMySubmissionsRequest.ProtoReflect.Descriptor instead.
+func (*ListMySubmissionsRequest) Descriptor() ([]byte, []int) {
+	return file_valence_v1_submission_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ListMySubmissionsRequest) GetProblemSlug() string {
+	if x != nil {
+		return x.ProblemSlug
+	}
+	return ""
+}
+
+func (x *ListMySubmissionsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListMySubmissionsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListMySubmissionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Submissions   []*SubmissionSummary   `protobuf:"bytes,1,rep,name=submissions,proto3" json:"submissions,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMySubmissionsResponse) Reset() {
+	*x = ListMySubmissionsResponse{}
+	mi := &file_valence_v1_submission_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMySubmissionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMySubmissionsResponse) ProtoMessage() {}
+
+func (x *ListMySubmissionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_valence_v1_submission_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMySubmissionsResponse.ProtoReflect.Descriptor instead.
+func (*ListMySubmissionsResponse) Descriptor() ([]byte, []int) {
+	return file_valence_v1_submission_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ListMySubmissionsResponse) GetSubmissions() []*SubmissionSummary {
+	if x != nil {
+		return x.Submissions
+	}
+	return nil
+}
+
+func (x *ListMySubmissionsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
 var File_valence_v1_submission_proto protoreflect.FileDescriptor
 
 const file_valence_v1_submission_proto_rawDesc = "" +
 	"\n" +
 	"\x1bvalence/v1/submission.proto\x12\n" +
-	"valence.v1\"n\n" +
+	"valence.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"n\n" +
 	"\x15SubmitSolutionRequest\x12!\n" +
 	"\fproblem_slug\x18\x01 \x01(\tR\vproblemSlug\x12\x1a\n" +
 	"\blanguage\x18\x02 \x01(\tR\blanguage\x12\x16\n" +
 	"\x06source\x18\x03 \x01(\tR\x06source\"=\n" +
 	"\x16SubmitSolutionResponse\x12#\n" +
-	"\rsubmission_id\x18\x01 \x01(\x03R\fsubmissionId2n\n" +
+	"\rsubmission_id\x18\x01 \x01(\x03R\fsubmissionId\"\xb9\x02\n" +
+	"\x11SubmissionSummary\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
+	"\n" +
+	"problem_id\x18\x02 \x01(\x03R\tproblemId\x12\x1a\n" +
+	"\blanguage\x18\x03 \x01(\tR\blanguage\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\tR\x06status\x12\x1d\n" +
+	"\averdict\x18\x05 \x01(\tH\x00R\averdict\x88\x01\x01\x12\x1c\n" +
+	"\atime_ms\x18\x06 \x01(\x05H\x01R\x06timeMs\x88\x01\x01\x12\"\n" +
+	"\n" +
+	"memory_kib\x18\a \x01(\x05H\x02R\tmemoryKib\x88\x01\x01\x129\n" +
+	"\n" +
+	"created_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAtB\n" +
+	"\n" +
+	"\b_verdictB\n" +
+	"\n" +
+	"\b_time_msB\r\n" +
+	"\v_memory_kib\"\xcf\x01\n" +
+	"\x14SubmissionTestResult\x12\x18\n" +
+	"\averdict\x18\x01 \x01(\tR\averdict\x12\x1c\n" +
+	"\atime_ms\x18\x02 \x01(\x05H\x00R\x06timeMs\x88\x01\x01\x12\"\n" +
+	"\n" +
+	"memory_kib\x18\x03 \x01(\x05H\x01R\tmemoryKib\x88\x01\x01\x12,\n" +
+	"\x0fchecker_message\x18\x04 \x01(\tH\x02R\x0echeckerMessage\x88\x01\x01B\n" +
+	"\n" +
+	"\b_time_msB\r\n" +
+	"\v_memory_kibB\x12\n" +
+	"\x10_checker_message\"&\n" +
+	"\x14GetSubmissionRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"\xcd\x01\n" +
+	"\x15GetSubmissionResponse\x12=\n" +
+	"\n" +
+	"submission\x18\x01 \x01(\v2\x1d.valence.v1.SubmissionSummaryR\n" +
+	"submission\x12*\n" +
+	"\x0ecompile_output\x18\x02 \x01(\tH\x00R\rcompileOutput\x88\x01\x01\x126\n" +
+	"\x05tests\x18\x03 \x03(\v2 .valence.v1.SubmissionTestResultR\x05testsB\x11\n" +
+	"\x0f_compile_output\"y\n" +
+	"\x18ListMySubmissionsRequest\x12!\n" +
+	"\fproblem_slug\x18\x01 \x01(\tR\vproblemSlug\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\"\x84\x01\n" +
+	"\x19ListMySubmissionsResponse\x12?\n" +
+	"\vsubmissions\x18\x01 \x03(\v2\x1d.valence.v1.SubmissionSummaryR\vsubmissions\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xaa\x02\n" +
 	"\x11SubmissionService\x12Y\n" +
-	"\x0eSubmitSolution\x12!.valence.v1.SubmitSolutionRequest\x1a\".valence.v1.SubmitSolutionResponse\"\x00B\xa2\x01\n" +
+	"\x0eSubmitSolution\x12!.valence.v1.SubmitSolutionRequest\x1a\".valence.v1.SubmitSolutionResponse\"\x00\x12V\n" +
+	"\rGetSubmission\x12 .valence.v1.GetSubmissionRequest\x1a!.valence.v1.GetSubmissionResponse\"\x00\x12b\n" +
+	"\x11ListMySubmissions\x12$.valence.v1.ListMySubmissionsRequest\x1a%.valence.v1.ListMySubmissionsResponse\"\x00B\xa2\x01\n" +
 	"\x0ecom.valence.v1B\x0fSubmissionProtoP\x01Z6github.com/ACM-VIT/valence/gen/go/valence/v1;valencev1\xa2\x02\x03VXX\xaa\x02\n" +
 	"Valence.V1\xca\x02\n" +
 	"Valence\\V1\xe2\x02\x16Valence\\V1\\GPBMetadata\xea\x02\vValence::V1b\x06proto3"
@@ -155,19 +586,34 @@ func file_valence_v1_submission_proto_rawDescGZIP() []byte {
 	return file_valence_v1_submission_proto_rawDescData
 }
 
-var file_valence_v1_submission_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_valence_v1_submission_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_valence_v1_submission_proto_goTypes = []any{
-	(*SubmitSolutionRequest)(nil),  // 0: valence.v1.SubmitSolutionRequest
-	(*SubmitSolutionResponse)(nil), // 1: valence.v1.SubmitSolutionResponse
+	(*SubmitSolutionRequest)(nil),     // 0: valence.v1.SubmitSolutionRequest
+	(*SubmitSolutionResponse)(nil),    // 1: valence.v1.SubmitSolutionResponse
+	(*SubmissionSummary)(nil),         // 2: valence.v1.SubmissionSummary
+	(*SubmissionTestResult)(nil),      // 3: valence.v1.SubmissionTestResult
+	(*GetSubmissionRequest)(nil),      // 4: valence.v1.GetSubmissionRequest
+	(*GetSubmissionResponse)(nil),     // 5: valence.v1.GetSubmissionResponse
+	(*ListMySubmissionsRequest)(nil),  // 6: valence.v1.ListMySubmissionsRequest
+	(*ListMySubmissionsResponse)(nil), // 7: valence.v1.ListMySubmissionsResponse
+	(*timestamppb.Timestamp)(nil),     // 8: google.protobuf.Timestamp
 }
 var file_valence_v1_submission_proto_depIdxs = []int32{
-	0, // 0: valence.v1.SubmissionService.SubmitSolution:input_type -> valence.v1.SubmitSolutionRequest
-	1, // 1: valence.v1.SubmissionService.SubmitSolution:output_type -> valence.v1.SubmitSolutionResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	8, // 0: valence.v1.SubmissionSummary.created_at:type_name -> google.protobuf.Timestamp
+	2, // 1: valence.v1.GetSubmissionResponse.submission:type_name -> valence.v1.SubmissionSummary
+	3, // 2: valence.v1.GetSubmissionResponse.tests:type_name -> valence.v1.SubmissionTestResult
+	2, // 3: valence.v1.ListMySubmissionsResponse.submissions:type_name -> valence.v1.SubmissionSummary
+	0, // 4: valence.v1.SubmissionService.SubmitSolution:input_type -> valence.v1.SubmitSolutionRequest
+	4, // 5: valence.v1.SubmissionService.GetSubmission:input_type -> valence.v1.GetSubmissionRequest
+	6, // 6: valence.v1.SubmissionService.ListMySubmissions:input_type -> valence.v1.ListMySubmissionsRequest
+	1, // 7: valence.v1.SubmissionService.SubmitSolution:output_type -> valence.v1.SubmitSolutionResponse
+	5, // 8: valence.v1.SubmissionService.GetSubmission:output_type -> valence.v1.GetSubmissionResponse
+	7, // 9: valence.v1.SubmissionService.ListMySubmissions:output_type -> valence.v1.ListMySubmissionsResponse
+	7, // [7:10] is the sub-list for method output_type
+	4, // [4:7] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_valence_v1_submission_proto_init() }
@@ -175,13 +621,16 @@ func file_valence_v1_submission_proto_init() {
 	if File_valence_v1_submission_proto != nil {
 		return
 	}
+	file_valence_v1_submission_proto_msgTypes[2].OneofWrappers = []any{}
+	file_valence_v1_submission_proto_msgTypes[3].OneofWrappers = []any{}
+	file_valence_v1_submission_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_valence_v1_submission_proto_rawDesc), len(file_valence_v1_submission_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

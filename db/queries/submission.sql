@@ -58,18 +58,29 @@ SET status = sqlc.arg(status), current_test = sqlc.narg(current_test)
 WHERE id = sqlc.arg(id) AND attempt = sqlc.arg(attempt);
 
 -- name: InsertTestResults :exec
-INSERT INTO test_results (submission_id, attempt, ordinal, verdict, time_ms, memory_kib)
+INSERT INTO test_results (submission_id, attempt, ordinal, verdict, time_ms, memory_kib, checker_message)
 SELECT sqlc.arg(submission_id), sqlc.arg(attempt),
         unnest(sqlc.arg(ordinals)::integer[]),
         unnest(sqlc.arg(verdicts)::text[])::verdict,
         unnest(sqlc.arg(times_ms)::integer[]),
-        unnest(sqlc.arg(memories_kib)::integer[])
+        unnest(sqlc.arg(memories_kib)::integer[]),
+        NULLIF(unnest(sqlc.arg(checker_messages)::text[]), '')
 ON CONFLICT DO NOTHING;
 
 -- name: ListTestResults :many
-SELECT * FROM test_results
-WHERE submission_id = $1 AND attempt = $2
-ORDER BY ordinal;
+SELECT r.*, EXISTS (
+    SELECT 1
+    FROM problems p
+    JOIN tests t ON t.problem_id = p.id
+    WHERE p.id = s.problem_id
+        AND p.revision = s.problem_revision
+        AND t.ordinal = r.ordinal
+        AND t.is_sample
+) AS is_sample
+FROM test_results r
+JOIN submissions s ON s.id = r.submission_id
+WHERE r.submission_id = $1 AND r.attempt = $2
+ORDER BY r.ordinal;
 
 -- name: FinalizeAttempt :execrows
 UPDATE submission_attempts
