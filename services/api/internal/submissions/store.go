@@ -92,10 +92,11 @@ type Result struct {
 }
 
 type TestResult struct {
-	Ordinal   int32
-	Verdict   db.Verdict
-	TimeMS    int32
-	MemoryKiB int32
+	Ordinal        int32
+	Verdict        db.Verdict
+	TimeMS         int32
+	MemoryKiB      int32
+	CheckerMessage string
 }
 
 // Finalize saves the verdict if token still owns the attempt and it isn't
@@ -122,6 +123,7 @@ func (s *Store) Finalize(ctx context.Context, id int64, attempt int32, token str
 			p.Verdicts = append(p.Verdicts, string(t.Verdict))
 			p.TimesMs = append(p.TimesMs, t.TimeMS)
 			p.MemoriesKib = append(p.MemoriesKib, t.MemoryKiB)
+			p.CheckerMessages = append(p.CheckerMessages, t.CheckerMessage)
 		}
 		if err := q.InsertTestResults(ctx, p); err != nil {
 			return err

@@ -34,6 +34,7 @@ message JudgeTestResult {
   string verdict = 2;
   int32 time_ms = 3;
   int32 memory_kib = 4;
+  string checker_message = 5;
 }
 
 message ReportResultRequest {

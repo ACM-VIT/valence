@@ -36,11 +36,19 @@ const (
 	// SubmissionServiceSubmitSolutionProcedure is the fully-qualified name of the SubmissionService's
 	// SubmitSolution RPC.
 	SubmissionServiceSubmitSolutionProcedure = "/valence.v1.SubmissionService/SubmitSolution"
+	// SubmissionServiceGetSubmissionProcedure is the fully-qualified name of the SubmissionService's
+	// GetSubmission RPC.
+	SubmissionServiceGetSubmissionProcedure = "/valence.v1.SubmissionService/GetSubmission"
+	// SubmissionServiceListMySubmissionsProcedure is the fully-qualified name of the
+	// SubmissionService's ListMySubmissions RPC.
+	SubmissionServiceListMySubmissionsProcedure = "/valence.v1.SubmissionService/ListMySubmissions"
 )
 
 // SubmissionServiceClient is a client for the valence.v1.SubmissionService service.
 type SubmissionServiceClient interface {
 	SubmitSolution(context.Context, *connect.Request[v1.SubmitSolutionRequest]) (*connect.Response[v1.SubmitSolutionResponse], error)
+	GetSubmission(context.Context, *connect.Request[v1.GetSubmissionRequest]) (*connect.Response[v1.GetSubmissionResponse], error)
+	ListMySubmissions(context.Context, *connect.Request[v1.ListMySubmissionsRequest]) (*connect.Response[v1.ListMySubmissionsResponse], error)
 }
 
 // NewSubmissionServiceClient constructs a client for the valence.v1.SubmissionService service. By
@@ -60,12 +68,26 @@ func NewSubmissionServiceClient(httpClient connect.HTTPClient, baseURL string, o
 			connect.WithSchema(submissionServiceMethods.ByName("SubmitSolution")),
 			connect.WithClientOptions(opts...),
 		),
+		getSubmission: connect.NewClient[v1.GetSubmissionRequest, v1.GetSubmissionResponse](
+			httpClient,
+			baseURL+SubmissionServiceGetSubmissionProcedure,
+			connect.WithSchema(submissionServiceMethods.ByName("GetSubmission")),
+			connect.WithClientOptions(opts...),
+		),
+		listMySubmissions: connect.NewClient[v1.ListMySubmissionsRequest, v1.ListMySubmissionsResponse](
+			httpClient,
+			baseURL+SubmissionServiceListMySubmissionsProcedure,
+			connect.WithSchema(submissionServiceMethods.ByName("ListMySubmissions")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // submissionServiceClient implements SubmissionServiceClient.
 type submissionServiceClient struct {
-	submitSolution *connect.Client[v1.SubmitSolutionRequest, v1.SubmitSolutionResponse]
+	submitSolution    *connect.Client[v1.SubmitSolutionRequest, v1.SubmitSolutionResponse]
+	getSubmission     *connect.Client[v1.GetSubmissionRequest, v1.GetSubmissionResponse]
+	listMySubmissions *connect.Client[v1.ListMySubmissionsRequest, v1.ListMySubmissionsResponse]
 }
 
 // SubmitSolution calls valence.v1.SubmissionService.SubmitSolution.
@@ -73,9 +95,21 @@ func (c *submissionServiceClient) SubmitSolution(ctx context.Context, req *conne
 	return c.submitSolution.CallUnary(ctx, req)
 }
 
+// GetSubmission calls valence.v1.SubmissionService.GetSubmission.
+func (c *submissionServiceClient) GetSubmission(ctx context.Context, req *connect.Request[v1.GetSubmissionRequest]) (*connect.Response[v1.GetSubmissionResponse], error) {
+	return c.getSubmission.CallUnary(ctx, req)
+}
+
+// ListMySubmissions calls valence.v1.SubmissionService.ListMySubmissions.
+func (c *submissionServiceClient) ListMySubmissions(ctx context.Context, req *connect.Request[v1.ListMySubmissionsRequest]) (*connect.Response[v1.ListMySubmissionsResponse], error) {
+	return c.listMySubmissions.CallUnary(ctx, req)
+}
+
 // SubmissionServiceHandler is an implementation of the valence.v1.SubmissionService service.
 type SubmissionServiceHandler interface {
 	SubmitSolution(context.Context, *connect.Request[v1.SubmitSolutionRequest]) (*connect.Response[v1.SubmitSolutionResponse], error)
+	GetSubmission(context.Context, *connect.Request[v1.GetSubmissionRequest]) (*connect.Response[v1.GetSubmissionResponse], error)
+	ListMySubmissions(context.Context, *connect.Request[v1.ListMySubmissionsRequest]) (*connect.Response[v1.ListMySubmissionsResponse], error)
 }
 
 // NewSubmissionServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -91,10 +125,26 @@ func NewSubmissionServiceHandler(svc SubmissionServiceHandler, opts ...connect.H
 		connect.WithSchema(submissionServiceMethods.ByName("SubmitSolution")),
 		connect.WithHandlerOptions(opts...),
 	)
+	submissionServiceGetSubmissionHandler := connect.NewUnaryHandler(
+		SubmissionServiceGetSubmissionProcedure,
+		svc.GetSubmission,
+		connect.WithSchema(submissionServiceMethods.ByName("GetSubmission")),
+		connect.WithHandlerOptions(opts...),
+	)
+	submissionServiceListMySubmissionsHandler := connect.NewUnaryHandler(
+		SubmissionServiceListMySubmissionsProcedure,
+		svc.ListMySubmissions,
+		connect.WithSchema(submissionServiceMethods.ByName("ListMySubmissions")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/valence.v1.SubmissionService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SubmissionServiceSubmitSolutionProcedure:
 			submissionServiceSubmitSolutionHandler.ServeHTTP(w, r)
+		case SubmissionServiceGetSubmissionProcedure:
+			submissionServiceGetSubmissionHandler.ServeHTTP(w, r)
+		case SubmissionServiceListMySubmissionsProcedure:
+			submissionServiceListMySubmissionsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -106,4 +156,12 @@ type UnimplementedSubmissionServiceHandler struct{}
 
 func (UnimplementedSubmissionServiceHandler) SubmitSolution(context.Context, *connect.Request[v1.SubmitSolutionRequest]) (*connect.Response[v1.SubmitSolutionResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("valence.v1.SubmissionService.SubmitSolution is not implemented"))
+}
+
+func (UnimplementedSubmissionServiceHandler) GetSubmission(context.Context, *connect.Request[v1.GetSubmissionRequest]) (*connect.Response[v1.GetSubmissionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("valence.v1.SubmissionService.GetSubmission is not implemented"))
+}
+
+func (UnimplementedSubmissionServiceHandler) ListMySubmissions(context.Context, *connect.Request[v1.ListMySubmissionsRequest]) (*connect.Response[v1.ListMySubmissionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("valence.v1.SubmissionService.ListMySubmissions is not implemented"))
 }
