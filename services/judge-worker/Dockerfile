@@ -5,7 +5,10 @@ RUN go mod download
 COPY gen/ ./gen/
 COPY pkg/ ./pkg/
 COPY services/judge-worker/ ./services/judge-worker/
-RUN CGO_ENABLED=0 go build -trimpath -o /out/judge-worker ./services/judge-worker/cmd/judge-worker
+ARG VCS_REF=unknown
+RUN CGO_ENABLED=0 go build -trimpath \
+    -ldflags "-X github.com/ACM-VIT/valence/pkg/version.Commit=$VCS_REF" \
+    -o /out/judge-worker ./services/judge-worker/cmd/judge-worker
 
 FROM debian:trixie-slim AS isolate-build
 RUN apt-get update \

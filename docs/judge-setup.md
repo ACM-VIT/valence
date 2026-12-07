@@ -4,7 +4,8 @@ Build the image from the repository root. It includes isolate v2.7, g++, and
 Python 3. Isolate v2.7 mounts a private `/dev/shm` for each sandbox.
 
 ```sh
-docker build -f services/judge-worker/Dockerfile -t valence-judge .
+docker build --build-arg VCS_REF="$(git rev-parse --short=12 HEAD)" \
+  -f services/judge-worker/Dockerfile -t valence-judge .
 ```
 
 ## Host requirements
