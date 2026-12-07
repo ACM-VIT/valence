@@ -92,3 +92,7 @@ repeated sequence, a stale lease, or an invalid transition returns
 
 A final report can include each test ordinal once. A repeat final report
 from the same lease succeeds and preserves the first result.
+
+Each `ReportResult` test may include a `checker_message` of up to 4096 bytes.
+If any message exceeds that limit or contains a NUL character, the server
+rejects the entire request with `InvalidArgument` before saving the verdict.
