@@ -1,0 +1,10 @@
+**
+!go.mod
+!go.sum
+!gen/
+!gen/**
+!pkg/
+!pkg/**
+!services/
+!services/judge-worker/
+!services/judge-worker/**
