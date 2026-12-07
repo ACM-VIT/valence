@@ -35,11 +35,15 @@ else
     sandbox_group="$container_group/isolate"
     mkdir -p "$worker_group" "$sandbox_group" ||
         fail "cannot create cgroups; use a privileged container or configure ISOLATE_CGROUP_ROOT"
+    pids=
     while IFS= read -r pid; do
+        pids="$pids $pid"
+    done < "$container_group/cgroup.procs"
+    for pid in $pids; do
         if ! printf '%s\n' "$pid" > "$worker_group/cgroup.procs" && [ -d "/proc/$pid" ]; then
             fail "cannot move process $pid into the worker cgroup"
         fi
-    done < "$container_group/cgroup.procs"
+    done
     controllers='+cpu +cpuset +memory'
     printf '%s\n' "$controllers" > "$container_group/cgroup.subtree_control" ||
         fail "cannot enable cpu, cpuset, and memory controllers in the container cgroup"
