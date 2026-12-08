@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -19,6 +20,9 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if c.MaxCodeKiB != 64 {
 		t.Fatalf("MaxCodeKiB = %d, want 64", c.MaxCodeKiB)
+	}
+	if c.JudgeSubmitCooldownSeconds != 5 || c.JudgeMaxActiveSubmissions != 3 {
+		t.Fatalf("judge limits = (%d, %d), want (5, 3)", c.JudgeSubmitCooldownSeconds, c.JudgeMaxActiveSubmissions)
 	}
 }
 
@@ -81,10 +85,30 @@ func TestTrailingSlashTrimmed(t *testing.T) {
 	}
 }
 
+func TestLoadSubmissionLimits(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("DATABASE_URL", "postgres://localhost/test")
+	t.Setenv("JUDGE_SUBMIT_COOLDOWN_S", "2")
+	t.Setenv("JUDGE_MAX_ACTIVE_SUBMISSIONS", "7")
+	c, err := Load()
+	if err != nil || c.JudgeSubmitCooldownSeconds != 2 || c.JudgeMaxActiveSubmissions != 7 {
+		t.Fatalf("judge limits = (%d, %d), err %v", c.JudgeSubmitCooldownSeconds, c.JudgeMaxActiveSubmissions, err)
+	}
+
+	t.Setenv("JUDGE_SUBMIT_COOLDOWN_S", "9223372037")
+	t.Setenv("JUDGE_MAX_ACTIVE_SUBMISSIONS", "0")
+	_, err = Load()
+	if err == nil || !strings.Contains(err.Error(), "JUDGE_SUBMIT_COOLDOWN_S") ||
+		!strings.Contains(err.Error(), "JUDGE_MAX_ACTIVE_SUBMISSIONS") {
+		t.Fatalf("wanted errors for both limits, got %v", err)
+	}
+}
+
 func clearEnv(t *testing.T) {
 	t.Helper()
 	for _, k := range []string{
 		"VALENCE_ENV", "DEV_LOGIN", "DATABASE_URL", "PUBLIC_API_URL", "WEB_ORIGIN", "MAX_CODE_KIB",
+		"JUDGE_SUBMIT_COOLDOWN_S", "JUDGE_MAX_ACTIVE_SUBMISSIONS",
 		"GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET",
 		"GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_ALLOWED_DOMAINS",
 	} {

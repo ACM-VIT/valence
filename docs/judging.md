@@ -54,6 +54,18 @@ which only grows. A claim whose number isn't higher than the last one is
 refused, so a claim from an expired lease that arrives late can't take the
 attempt back from the worker that replaced it.
 
+## Submission limits
+
+The API applies a per-user cooldown before submission database work.
+`JUDGE_SUBMIT_COOLDOWN_S` defaults to 5 seconds. The cooldown is kept in
+the API process and starts after a request passes basic payload validation.
+
+`JUDGE_MAX_ACTIVE_SUBMISSIONS` defaults to 3 unfinished submissions per
+user. PostgreSQL enforces this cap across API processes and restarts. Both
+limits return `ResourceExhausted` with a `SubmissionRetryInfo` detail.
+When the active cap is reached, the retry delay is a polling hint and a
+slot becomes available when a submission is finalized.
+
 ## Verdicts
 
 | Verdict | Meaning |

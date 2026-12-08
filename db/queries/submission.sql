@@ -6,6 +6,12 @@ WHERE slug = sqlc.arg(slug)
     AND (visibility = 'public' OR sqlc.arg(include_private)::boolean)
 FOR SHARE;
 
+-- name: LockSubmissionUser :one
+SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE;
+
+-- name: CountActiveSubmissions :one
+SELECT count(*) FROM submissions WHERE user_id = $1 AND status <> 'finalized';
+
 -- name: CreateSubmission :one
 INSERT INTO submissions (user_id, problem_id, problem_revision, language, source, source_hash)
 VALUES ($1, $2, $3, $4, $5, $6)

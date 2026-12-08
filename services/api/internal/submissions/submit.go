@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
@@ -25,10 +26,20 @@ type Service struct {
 	blobs        blob.Store
 	enqueue      enqueueFunc
 	maxCodeBytes int
+	limits       SubmitLimits
+	cooldown     submitCooldown
 }
 
-func NewService(pool *pgxpool.Pool, blobs blob.Store, enqueue enqueueFunc, maxCodeKiB int) *Service {
-	return &Service{pool: pool, blobs: blobs, enqueue: enqueue, maxCodeBytes: maxCodeKiB * 1024}
+type SubmitLimits struct {
+	Cooldown  time.Duration
+	MaxActive int64
+}
+
+func NewService(pool *pgxpool.Pool, blobs blob.Store, enqueue enqueueFunc, maxCodeKiB int, limits SubmitLimits) *Service {
+	return &Service{
+		pool: pool, blobs: blobs, enqueue: enqueue, maxCodeBytes: maxCodeKiB * 1024,
+		limits: limits, cooldown: newSubmitCooldown(limits.Cooldown, time.Now),
+	}
 }
 
 func (s *Service) SubmitSolution(
@@ -53,6 +64,10 @@ func (s *Service) SubmitSolution(
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("source exceeds the size limit"))
 	}
 
+	if retry := s.cooldown.Take(user.ID); retry > 0 {
+		return nil, submissionLimited("submission cooldown", retry)
+	}
+
 	id, err := s.queueSubmission(ctx, user.ID, in)
 	if err != nil {
 		var rpcErr *connect.Error
@@ -73,9 +88,13 @@ func (s *Service) queueSubmission(ctx context.Context, userID int64, in *v1.Subm
 		Slug:           in.ProblemSlug,
 		IncludePrivate: roleErr == nil,
 	}
+	q := db.New(s.pool)
+	if err := s.checkActiveSubmissions(ctx, q, userID); err != nil {
+		return 0, err
+	}
 	// Check access before writing the source. The pool query releases its
 	// connection and row lock before Put starts.
-	if _, err := findProblemForSubmission(ctx, db.New(s.pool), params); err != nil {
+	if _, err := findProblemForSubmission(ctx, q, params); err != nil {
 		return 0, err
 	}
 	key, _, err := s.blobs.Put(ctx, strings.NewReader(in.Source))
@@ -85,8 +104,14 @@ func (s *Service) queueSubmission(ctx context.Context, userID int64, in *v1.Subm
 	hash := string(key)
 
 	var id int64
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(tx pgx.Tx) error {
 		q := db.New(tx)
+		if _, err := q.LockSubmissionUser(ctx, userID); err != nil {
+			return fmt.Errorf("lock submission user: %w", err)
+		}
+		if err := s.checkActiveSubmissions(ctx, q, userID); err != nil {
+			return err
+		}
 		// Recheck visibility and hold the current revision through commit.
 		problem, err := findProblemForSubmission(ctx, q, params)
 		if err != nil {
