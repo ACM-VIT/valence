@@ -41,7 +41,6 @@ func TestSubmitSolutionValidation(t *testing.T) {
 	pool, blobs, ctx, privateSlug := submitFixture(t, "private")
 	jobs := pgqueue.New(pool)
 	t.Cleanup(jobs.Close)
-	service := NewService(pool, blobs, jobs.EnqueueTx, 1)
 	for _, tc := range []struct {
 		name, slug, language, source string
 		ctx                          context.Context
@@ -55,6 +54,7 @@ func TestSubmitSolutionValidation(t *testing.T) {
 		{"missing problem", privateSlug + "-missing", "cpp17", "int main() {}", ctx, connect.CodeNotFound},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			service := NewService(pool, blobs, jobs.EnqueueTx, 1, defaultTestSubmitLimits)
 			_, err := service.SubmitSolution(tc.ctx, connect.NewRequest(&v1.SubmitSolutionRequest{
 				ProblemSlug: tc.slug, Language: tc.language, Source: tc.source,
 			}))
@@ -69,7 +69,7 @@ func TestSubmitSolutionQueuesJob(t *testing.T) {
 	pool, blobs, ctx, slug := submitFixture(t, "public")
 	jobs := pgqueue.New(pool)
 	t.Cleanup(jobs.Close)
-	service := NewService(pool, blobs, jobs.EnqueueTx, 1)
+	service := NewService(pool, blobs, jobs.EnqueueTx, 1, defaultTestSubmitLimits)
 	const source = "print(\"é\")\n"
 	res, err := service.SubmitSolution(ctx, connect.NewRequest(&v1.SubmitSolutionRequest{ProblemSlug: slug, Language: "python3", Source: source}))
 	if err != nil {
@@ -150,7 +150,7 @@ func TestSubmitSolutionRechecksProblemAfterSourceWrite(t *testing.T) {
 				writeCompleted = err == nil
 				return err
 			}}
-			service := NewService(pool, store, jobs.EnqueueTx, 1)
+			service := NewService(pool, store, jobs.EnqueueTx, 1, defaultTestSubmitLimits)
 			res, err := service.SubmitSolution(ctx, connect.NewRequest(&v1.SubmitSolutionRequest{
 				ProblemSlug: slug, Language: "python3", Source: "print(1)",
 			}))
@@ -195,7 +195,7 @@ func TestSubmitSolutionRollsBackWhenEnqueueFails(t *testing.T) {
 		}
 		key = job.DedupeKey
 		return "", errors.New("forced enqueue failure")
-	}, 1)
+	}, 1, defaultTestSubmitLimits)
 	_, err := service.SubmitSolution(ctx, connect.NewRequest(&v1.SubmitSolutionRequest{ProblemSlug: slug, Language: "cpp17", Source: "int main() {}"}))
 	if connect.CodeOf(err) != connect.CodeInternal || key == "" {
 		t.Fatalf("expected the forced enqueue failure, got %v", err)

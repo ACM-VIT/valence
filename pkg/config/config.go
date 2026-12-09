@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/caarlos0/env/v11"
 )
@@ -31,6 +32,9 @@ type Config struct {
 
 	BlobDir    string `env:"BLOB_DIR" envDefault:".data/blobs"`
 	MaxCodeKiB int    `env:"MAX_CODE_KIB" envDefault:"64"`
+
+	JudgeSubmitCooldownSeconds int64 `env:"JUDGE_SUBMIT_COOLDOWN_S" envDefault:"5"`
+	JudgeMaxActiveSubmissions  int64 `env:"JUDGE_MAX_ACTIVE_SUBMISSIONS" envDefault:"3"`
 }
 
 func Load() (Config, error) {
@@ -70,6 +74,12 @@ func (c Config) validate() error {
 	}
 	if c.MaxCodeKiB <= 0 || c.MaxCodeKiB > math.MaxInt/1024 {
 		errs = append(errs, errors.New("MAX_CODE_KIB is out of range"))
+	}
+	if c.JudgeSubmitCooldownSeconds <= 0 || c.JudgeSubmitCooldownSeconds > math.MaxInt64/int64(time.Second) {
+		errs = append(errs, errors.New("JUDGE_SUBMIT_COOLDOWN_S is out of range"))
+	}
+	if c.JudgeMaxActiveSubmissions <= 0 {
+		errs = append(errs, errors.New("JUDGE_MAX_ACTIVE_SUBMISSIONS must be positive"))
 	}
 	return errors.Join(errs...)
 }

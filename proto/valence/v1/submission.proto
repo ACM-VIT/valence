@@ -20,6 +20,10 @@ message SubmitSolutionResponse {
   int64 submission_id = 1;
 }
 
+message SubmissionRetryInfo {
+  int64 retry_after_seconds = 1;
+}
+
 message SubmissionSummary {
   int64 id = 1;
   int64 problem_id = 2;

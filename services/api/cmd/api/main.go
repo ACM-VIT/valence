@@ -95,7 +95,10 @@ func run() error {
 	jobs := pgqueue.New(pool)
 	defer jobs.Close()
 	mux.Handle(valencev1connect.NewSubmissionServiceHandler(
-		submissions.NewService(pool, blobs, jobs.EnqueueTx, cfg.MaxCodeKiB),
+		submissions.NewService(pool, blobs, jobs.EnqueueTx, cfg.MaxCodeKiB, submissions.SubmitLimits{
+			Cooldown:  time.Duration(cfg.JudgeSubmitCooldownSeconds) * time.Second,
+			MaxActive: cfg.JudgeMaxActiveSubmissions,
+		}),
 	))
 
 	slog.Info("API starting",

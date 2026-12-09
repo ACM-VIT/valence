@@ -19,7 +19,7 @@ func TestGetSubmissionOwnershipAndTestPrivacy(t *testing.T) {
 	pool, ownerID, problemID := setup(t)
 	_, otherID, _ := setup(t)
 	ctx := t.Context()
-	svc := NewService(pool, nil, nil, 0)
+	svc := NewService(pool, nil, nil, 0, defaultTestSubmitLimits)
 	id := submit(t, db.New(pool), ownerID, problemID)
 	if _, err := pool.Exec(ctx, `
 		INSERT INTO tests (problem_id, ordinal, input_hash, input_size, output_hash, output_size, is_sample)
@@ -122,7 +122,7 @@ func TestListMySubmissionsPagination(t *testing.T) {
 	pool, ownerID, problemID := setup(t)
 	_, otherID, otherProblemID := setup(t)
 	ctx := auth.NewContext(t.Context(), auth.User{ID: ownerID, Role: "admin"})
-	svc := NewService(pool, nil, nil, 0)
+	svc := NewService(pool, nil, nil, 0, defaultTestSubmitLimits)
 	q := db.New(pool)
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `DELETE FROM submissions WHERE user_id = $1 AND problem_id = $2`, ownerID, otherProblemID)

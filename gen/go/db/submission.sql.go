@@ -46,6 +46,17 @@ func (q *Queries) ClaimAttempt(ctx context.Context, arg ClaimAttemptParams) (int
 	return result.RowsAffected(), nil
 }
 
+const countActiveSubmissions = `-- name: CountActiveSubmissions :one
+SELECT count(*) FROM submissions WHERE user_id = $1 AND status <> 'finalized'
+`
+
+func (q *Queries) CountActiveSubmissions(ctx context.Context, userID int64) (int64, error) {
+	row := q.db.QueryRow(ctx, countActiveSubmissions, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createAttempt = `-- name: CreateAttempt :exec
 INSERT INTO submission_attempts (submission_id, attempt)
 VALUES ($1, $2)
@@ -396,6 +407,16 @@ func (q *Queries) ListUserSubmissions(ctx context.Context, arg ListUserSubmissio
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockSubmissionUser = `-- name: LockSubmissionUser :one
+SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE
+`
+
+func (q *Queries) LockSubmissionUser(ctx context.Context, id int64) (int64, error) {
+	row := q.db.QueryRow(ctx, lockSubmissionUser, id)
+	err := row.Scan(&id)
+	return id, err
 }
 
 const setAttemptStatus = `-- name: SetAttemptStatus :execrows

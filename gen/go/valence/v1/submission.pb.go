@@ -126,6 +126,50 @@ func (x *SubmitSolutionResponse) GetSubmissionId() int64 {
 	return 0
 }
 
+type SubmissionRetryInfo struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	RetryAfterSeconds int64                  `protobuf:"varint,1,opt,name=retry_after_seconds,json=retryAfterSeconds,proto3" json:"retry_after_seconds,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *SubmissionRetryInfo) Reset() {
+	*x = SubmissionRetryInfo{}
+	mi := &file_valence_v1_submission_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubmissionRetryInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubmissionRetryInfo) ProtoMessage() {}
+
+func (x *SubmissionRetryInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_valence_v1_submission_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubmissionRetryInfo.ProtoReflect.Descriptor instead.
+func (*SubmissionRetryInfo) Descriptor() ([]byte, []int) {
+	return file_valence_v1_submission_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *SubmissionRetryInfo) GetRetryAfterSeconds() int64 {
+	if x != nil {
+		return x.RetryAfterSeconds
+	}
+	return 0
+}
+
 type SubmissionSummary struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -142,7 +186,7 @@ type SubmissionSummary struct {
 
 func (x *SubmissionSummary) Reset() {
 	*x = SubmissionSummary{}
-	mi := &file_valence_v1_submission_proto_msgTypes[2]
+	mi := &file_valence_v1_submission_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -154,7 +198,7 @@ func (x *SubmissionSummary) String() string {
 func (*SubmissionSummary) ProtoMessage() {}
 
 func (x *SubmissionSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_valence_v1_submission_proto_msgTypes[2]
+	mi := &file_valence_v1_submission_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -167,7 +211,7 @@ func (x *SubmissionSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmissionSummary.ProtoReflect.Descriptor instead.
 func (*SubmissionSummary) Descriptor() ([]byte, []int) {
-	return file_valence_v1_submission_proto_rawDescGZIP(), []int{2}
+	return file_valence_v1_submission_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *SubmissionSummary) GetId() int64 {
@@ -238,7 +282,7 @@ type SubmissionTestResult struct {
 
 func (x *SubmissionTestResult) Reset() {
 	*x = SubmissionTestResult{}
-	mi := &file_valence_v1_submission_proto_msgTypes[3]
+	mi := &file_valence_v1_submission_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -250,7 +294,7 @@ func (x *SubmissionTestResult) String() string {
 func (*SubmissionTestResult) ProtoMessage() {}
 
 func (x *SubmissionTestResult) ProtoReflect() protoreflect.Message {
-	mi := &file_valence_v1_submission_proto_msgTypes[3]
+	mi := &file_valence_v1_submission_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -263,7 +307,7 @@ func (x *SubmissionTestResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmissionTestResult.ProtoReflect.Descriptor instead.
 func (*SubmissionTestResult) Descriptor() ([]byte, []int) {
-	return file_valence_v1_submission_proto_rawDescGZIP(), []int{3}
+	return file_valence_v1_submission_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *SubmissionTestResult) GetVerdict() string {
@@ -303,7 +347,7 @@ type GetSubmissionRequest struct {
 
 func (x *GetSubmissionRequest) Reset() {
 	*x = GetSubmissionRequest{}
-	mi := &file_valence_v1_submission_proto_msgTypes[4]
+	mi := &file_valence_v1_submission_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -315,7 +359,7 @@ func (x *GetSubmissionRequest) String() string {
 func (*GetSubmissionRequest) ProtoMessage() {}
 
 func (x *GetSubmissionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_valence_v1_submission_proto_msgTypes[4]
+	mi := &file_valence_v1_submission_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -328,7 +372,7 @@ func (x *GetSubmissionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSubmissionRequest.ProtoReflect.Descriptor instead.
 func (*GetSubmissionRequest) Descriptor() ([]byte, []int) {
-	return file_valence_v1_submission_proto_rawDescGZIP(), []int{4}
+	return file_valence_v1_submission_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetSubmissionRequest) GetId() int64 {
@@ -349,7 +393,7 @@ type GetSubmissionResponse struct {
 
 func (x *GetSubmissionResponse) Reset() {
 	*x = GetSubmissionResponse{}
-	mi := &file_valence_v1_submission_proto_msgTypes[5]
+	mi := &file_valence_v1_submission_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -361,7 +405,7 @@ func (x *GetSubmissionResponse) String() string {
 func (*GetSubmissionResponse) ProtoMessage() {}
 
 func (x *GetSubmissionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_valence_v1_submission_proto_msgTypes[5]
+	mi := &file_valence_v1_submission_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -374,7 +418,7 @@ func (x *GetSubmissionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSubmissionResponse.ProtoReflect.Descriptor instead.
 func (*GetSubmissionResponse) Descriptor() ([]byte, []int) {
-	return file_valence_v1_submission_proto_rawDescGZIP(), []int{5}
+	return file_valence_v1_submission_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetSubmissionResponse) GetSubmission() *SubmissionSummary {
@@ -409,7 +453,7 @@ type ListMySubmissionsRequest struct {
 
 func (x *ListMySubmissionsRequest) Reset() {
 	*x = ListMySubmissionsRequest{}
-	mi := &file_valence_v1_submission_proto_msgTypes[6]
+	mi := &file_valence_v1_submission_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -421,7 +465,7 @@ func (x *ListMySubmissionsRequest) String() string {
 func (*ListMySubmissionsRequest) ProtoMessage() {}
 
 func (x *ListMySubmissionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_valence_v1_submission_proto_msgTypes[6]
+	mi := &file_valence_v1_submission_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -434,7 +478,7 @@ func (x *ListMySubmissionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMySubmissionsRequest.ProtoReflect.Descriptor instead.
 func (*ListMySubmissionsRequest) Descriptor() ([]byte, []int) {
-	return file_valence_v1_submission_proto_rawDescGZIP(), []int{6}
+	return file_valence_v1_submission_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListMySubmissionsRequest) GetProblemSlug() string {
@@ -468,7 +512,7 @@ type ListMySubmissionsResponse struct {
 
 func (x *ListMySubmissionsResponse) Reset() {
 	*x = ListMySubmissionsResponse{}
-	mi := &file_valence_v1_submission_proto_msgTypes[7]
+	mi := &file_valence_v1_submission_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -480,7 +524,7 @@ func (x *ListMySubmissionsResponse) String() string {
 func (*ListMySubmissionsResponse) ProtoMessage() {}
 
 func (x *ListMySubmissionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_valence_v1_submission_proto_msgTypes[7]
+	mi := &file_valence_v1_submission_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -493,7 +537,7 @@ func (x *ListMySubmissionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMySubmissionsResponse.ProtoReflect.Descriptor instead.
 func (*ListMySubmissionsResponse) Descriptor() ([]byte, []int) {
-	return file_valence_v1_submission_proto_rawDescGZIP(), []int{7}
+	return file_valence_v1_submission_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListMySubmissionsResponse) GetSubmissions() []*SubmissionSummary {
@@ -521,7 +565,9 @@ const file_valence_v1_submission_proto_rawDesc = "" +
 	"\blanguage\x18\x02 \x01(\tR\blanguage\x12\x16\n" +
 	"\x06source\x18\x03 \x01(\tR\x06source\"=\n" +
 	"\x16SubmitSolutionResponse\x12#\n" +
-	"\rsubmission_id\x18\x01 \x01(\x03R\fsubmissionId\"\xb9\x02\n" +
+	"\rsubmission_id\x18\x01 \x01(\x03R\fsubmissionId\"E\n" +
+	"\x13SubmissionRetryInfo\x12.\n" +
+	"\x13retry_after_seconds\x18\x01 \x01(\x03R\x11retryAfterSeconds\"\xb9\x02\n" +
 	"\x11SubmissionSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
 	"\n" +
@@ -586,29 +632,30 @@ func file_valence_v1_submission_proto_rawDescGZIP() []byte {
 	return file_valence_v1_submission_proto_rawDescData
 }
 
-var file_valence_v1_submission_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_valence_v1_submission_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_valence_v1_submission_proto_goTypes = []any{
 	(*SubmitSolutionRequest)(nil),     // 0: valence.v1.SubmitSolutionRequest
 	(*SubmitSolutionResponse)(nil),    // 1: valence.v1.SubmitSolutionResponse
-	(*SubmissionSummary)(nil),         // 2: valence.v1.SubmissionSummary
-	(*SubmissionTestResult)(nil),      // 3: valence.v1.SubmissionTestResult
-	(*GetSubmissionRequest)(nil),      // 4: valence.v1.GetSubmissionRequest
-	(*GetSubmissionResponse)(nil),     // 5: valence.v1.GetSubmissionResponse
-	(*ListMySubmissionsRequest)(nil),  // 6: valence.v1.ListMySubmissionsRequest
-	(*ListMySubmissionsResponse)(nil), // 7: valence.v1.ListMySubmissionsResponse
-	(*timestamppb.Timestamp)(nil),     // 8: google.protobuf.Timestamp
+	(*SubmissionRetryInfo)(nil),       // 2: valence.v1.SubmissionRetryInfo
+	(*SubmissionSummary)(nil),         // 3: valence.v1.SubmissionSummary
+	(*SubmissionTestResult)(nil),      // 4: valence.v1.SubmissionTestResult
+	(*GetSubmissionRequest)(nil),      // 5: valence.v1.GetSubmissionRequest
+	(*GetSubmissionResponse)(nil),     // 6: valence.v1.GetSubmissionResponse
+	(*ListMySubmissionsRequest)(nil),  // 7: valence.v1.ListMySubmissionsRequest
+	(*ListMySubmissionsResponse)(nil), // 8: valence.v1.ListMySubmissionsResponse
+	(*timestamppb.Timestamp)(nil),     // 9: google.protobuf.Timestamp
 }
 var file_valence_v1_submission_proto_depIdxs = []int32{
-	8, // 0: valence.v1.SubmissionSummary.created_at:type_name -> google.protobuf.Timestamp
-	2, // 1: valence.v1.GetSubmissionResponse.submission:type_name -> valence.v1.SubmissionSummary
-	3, // 2: valence.v1.GetSubmissionResponse.tests:type_name -> valence.v1.SubmissionTestResult
-	2, // 3: valence.v1.ListMySubmissionsResponse.submissions:type_name -> valence.v1.SubmissionSummary
+	9, // 0: valence.v1.SubmissionSummary.created_at:type_name -> google.protobuf.Timestamp
+	3, // 1: valence.v1.GetSubmissionResponse.submission:type_name -> valence.v1.SubmissionSummary
+	4, // 2: valence.v1.GetSubmissionResponse.tests:type_name -> valence.v1.SubmissionTestResult
+	3, // 3: valence.v1.ListMySubmissionsResponse.submissions:type_name -> valence.v1.SubmissionSummary
 	0, // 4: valence.v1.SubmissionService.SubmitSolution:input_type -> valence.v1.SubmitSolutionRequest
-	4, // 5: valence.v1.SubmissionService.GetSubmission:input_type -> valence.v1.GetSubmissionRequest
-	6, // 6: valence.v1.SubmissionService.ListMySubmissions:input_type -> valence.v1.ListMySubmissionsRequest
+	5, // 5: valence.v1.SubmissionService.GetSubmission:input_type -> valence.v1.GetSubmissionRequest
+	7, // 6: valence.v1.SubmissionService.ListMySubmissions:input_type -> valence.v1.ListMySubmissionsRequest
 	1, // 7: valence.v1.SubmissionService.SubmitSolution:output_type -> valence.v1.SubmitSolutionResponse
-	5, // 8: valence.v1.SubmissionService.GetSubmission:output_type -> valence.v1.GetSubmissionResponse
-	7, // 9: valence.v1.SubmissionService.ListMySubmissions:output_type -> valence.v1.ListMySubmissionsResponse
+	6, // 8: valence.v1.SubmissionService.GetSubmission:output_type -> valence.v1.GetSubmissionResponse
+	8, // 9: valence.v1.SubmissionService.ListMySubmissions:output_type -> valence.v1.ListMySubmissionsResponse
 	7, // [7:10] is the sub-list for method output_type
 	4, // [4:7] is the sub-list for method input_type
 	4, // [4:4] is the sub-list for extension type_name
@@ -621,16 +668,16 @@ func file_valence_v1_submission_proto_init() {
 	if File_valence_v1_submission_proto != nil {
 		return
 	}
-	file_valence_v1_submission_proto_msgTypes[2].OneofWrappers = []any{}
 	file_valence_v1_submission_proto_msgTypes[3].OneofWrappers = []any{}
-	file_valence_v1_submission_proto_msgTypes[5].OneofWrappers = []any{}
+	file_valence_v1_submission_proto_msgTypes[4].OneofWrappers = []any{}
+	file_valence_v1_submission_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_valence_v1_submission_proto_rawDesc), len(file_valence_v1_submission_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
