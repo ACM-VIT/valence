@@ -1,11 +1,13 @@
 ---
 name: valence-development
-description: Implement or review Valence backend changes involving ConnectRPC, PostgreSQL and sqlc, submission lifecycle, judge queues and worker reports, or problem package import.
+description: Implement or review Valence backend changes involving ConnectRPC, PostgreSQL and sqlc, submission lifecycle, judge queues and worker reports, or problem package import. Draft or open GitHub issues for Valence.
 ---
 
 # Valence development
 
 Work from the Valence checkout and follow [AGENTS.md](../../../AGENTS.md) for local setup, generation, and checks. Start at the entry point that owns the behavior, then follow its contracts and callers. Use the current branch to establish implementation status.
+
+When drafting or opening a GitHub issue, follow the [Valence issue guide](references/github-issues.md).
 
 ## API and database changes
 
