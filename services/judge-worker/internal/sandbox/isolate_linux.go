@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"os/exec"
@@ -20,6 +21,9 @@ const (
 	// Match num_boxes in the worker image's isolate.conf.
 	boxCount       = 1000
 	cleanupTimeout = 5 * time.Second
+	// isolate takes the workspace quota in 1 KiB blocks and inodes.
+	workspaceQuota     = "131072,4096"
+	maxDiagnosticBytes = 4096
 )
 
 type Limits struct {
@@ -112,7 +116,7 @@ func (s *Isolate) Run(ctx context.Context, req Request) (result Result, err erro
 			err = errors.Join(err, cleanupErr)
 		}
 	}()
-	root, err := s.lifecycle(ctx, "--init")
+	root, err := s.lifecycle(ctx, "--init", "--quota="+workspaceQuota)
 	if err != nil {
 		return Result{}, err
 	}
@@ -182,8 +186,8 @@ func (s *Isolate) command(ctx context.Context, args ...string) *exec.Cmd {
 	return cmd
 }
 
-func (s *Isolate) lifecycle(ctx context.Context, action string) (string, error) {
-	out, err := s.command(ctx, action).Output()
+func (s *Isolate) lifecycle(ctx context.Context, action string, args ...string) (string, error) {
+	out, err := s.command(ctx, append([]string{action}, args...)...).Output()
 	if ctx.Err() != nil {
 		return "", fmt.Errorf("isolate %s box %d: %w", action, s.boxID, ctx.Err())
 	}
@@ -243,11 +247,11 @@ func (s *Isolate) run(ctx context.Context, req Request) (Result, error) {
 
 	metadata, err := os.ReadFile(meta)
 	if err != nil {
-		return Result{}, fmt.Errorf("read isolate metadata after exit %d: %w", code, err)
+		return Result{}, withIsolateDiagnostic(fmt.Errorf("read isolate metadata after exit %d: %w", code, err), stderr.Name())
 	}
 	result, err := parseMetadata(metadata)
 	if err != nil {
-		return Result{}, err
+		return Result{}, withIsolateDiagnostic(err, stderr.Name())
 	}
 	success := result.Outcome == Exited && result.ExitCode == 0
 	if code != 0 && code != 1 || (code == 0) != success && result.Outcome != OutOfMemory {
@@ -262,6 +266,23 @@ func (s *Isolate) run(ctx context.Context, req Request) (Result, error) {
 		return Result{}, fmt.Errorf("read sandbox stderr: %w", err)
 	}
 	return result, nil
+}
+
+func withIsolateDiagnostic(cause error, stderrPath string) error {
+	stderr, err := os.Open(stderrPath)
+	if err == nil {
+		defer stderr.Close()
+		data, _ := io.ReadAll(io.LimitReader(stderr, maxDiagnosticBytes+1))
+		truncated := len(data) > maxDiagnosticBytes
+		diagnostic := strings.TrimSpace(string(data[:min(len(data), maxDiagnosticBytes)]))
+		if truncated {
+			diagnostic += " [truncated]"
+		}
+		if diagnostic != "" {
+			return fmt.Errorf("%w (stderr: %q)", cause, diagnostic)
+		}
+	}
+	return cause
 }
 
 func isolateSeconds(d time.Duration) string {

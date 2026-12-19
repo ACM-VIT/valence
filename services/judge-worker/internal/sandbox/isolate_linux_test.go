@@ -92,6 +92,13 @@ func TestRunLifecycle(t *testing.T) {
 	}
 	assertBoxRemoved(t, filepath.Join(state, "allocated"))
 
+	_, err = box.Run(t.Context(), testRequest("missing-metadata"))
+	if !errors.Is(err, os.ErrNotExist) || !strings.Contains(err.Error(), "could not open metadata") ||
+		!strings.Contains(err.Error(), "[truncated]") || strings.Contains(err.Error(), "beyond the limit") {
+		t.Fatalf("expected a bounded isolate diagnostic with the underlying metadata error, got %v", err)
+	}
+	assertBoxRemoved(t, filepath.Join(state, "allocated"))
+
 	prepareErr := errors.New("cannot stage source")
 	req.Prepare = func(*os.Root) error { return prepareErr }
 	if _, err := box.Run(t.Context(), req); !errors.Is(err, prepareErr) {
@@ -156,6 +163,7 @@ for arg do
     case "$arg" in
         --meta=*) meta=${arg#--meta=} ;;
         --init)
+            test "$2" = "--quota=131072,4096"
             mkdir -p "$state/allocated/box"
             printf '%s\n' "$state/allocated"
             exit 0 ;;
@@ -178,6 +186,9 @@ case "$mode" in
         while :; do sleep 0.02; done ;;
     failure)
         printf 'status:XX\nmessage:setup failed\n' > "$meta"
+        exit 2 ;;
+    missing-metadata)
+        printf 'could not open metadata: %04200d beyond the limit\n' 0 >&2
         exit 2 ;;
     cleanup-failure)
         touch "$state/cleanup-failure" ;;
@@ -226,7 +237,7 @@ func TestIsolateWorkerImage(t *testing.T) {
 		assertBoxRemoved(t, boxDir)
 	})
 
-	t.Run("timeout", func(t *testing.T) {
+	t.Run("wall timeout", func(t *testing.T) {
 		req := testRequest("/bin/sleep", "5")
 		req.Limits.WallTime = 100 * time.Millisecond
 		got, err := box.Run(t.Context(), req)
@@ -235,6 +246,32 @@ func TestIsolateWorkerImage(t *testing.T) {
 		}
 		if got.Outcome != TimedOut || got.WallTime < req.Limits.WallTime {
 			t.Fatalf("expected measured timeout, got %+v", got)
+		}
+		assertBoxRemoved(t, boxDir)
+	})
+
+	t.Run("CPU timeout", func(t *testing.T) {
+		req := testRequest("/usr/bin/python3", "-c", "sum(range(100_000_000))")
+		req.Limits.CPUTime = 100 * time.Millisecond
+		got, err := box.Run(t.Context(), req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Outcome != TimedOut || got.CPUTime < req.Limits.CPUTime || got.WallTime >= req.Limits.WallTime {
+			t.Fatalf("expected measured CPU timeout, got %+v", got)
+		}
+		assertBoxRemoved(t, boxDir)
+	})
+
+	t.Run("memory limit", func(t *testing.T) {
+		req := testRequest("/usr/bin/python3", "-c", "data = bytearray(80 * 1024 * 1024)")
+		req.Limits.MemoryKiB = 32 * 1024
+		got, err := box.Run(t.Context(), req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Outcome != OutOfMemory || got.MemoryKiB < int64(req.Limits.MemoryKiB)/2 {
+			t.Fatalf("expected measured out-of-memory outcome, got %+v", got)
 		}
 		assertBoxRemoved(t, boxDir)
 	})

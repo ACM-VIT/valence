@@ -26,6 +26,13 @@ Isolate v2.7 needs a Linux kernel with cgroups v2 and `clone3` support. Use
 kernel 5.19 or newer for cgroup memory usage reporting. Reserve UIDs and GIDs
 60000–60999 for sandbox users.
 
+The entrypoint mounts a 512 MiB tmpfs with user quotas at
+`/var/local/lib/isolate`. The wrapper sets a 128 MiB and 4,096 inode quota
+per box. Hosts without kernel tmpfs quota support can bind-mount a dedicated
+filesystem with user quotas enabled at that path. Keep the volume private to
+one worker. Startup checks that isolate can set a quota on the mounted
+filesystem.
+
 ## Verify and start
 
 ```sh
