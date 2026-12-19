@@ -59,6 +59,10 @@ pnpm --filter web build
 | web (Vite) | 5173 | |
 | Postgres | 5432 | |
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for issue reports, local checks, and pull requests.
+
 ## Planned stack
 
 | Area | Choice |

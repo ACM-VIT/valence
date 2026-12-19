@@ -19,6 +19,6 @@ Valence is ACM-VIT's competitive programming platform. Use [README.md](README.md
 
 ## Handoff
 
-Use focused, imperative commits. When preparing a PR, describe the behavior change, link the relevant issue if known, note regeneration, migrations, or environment changes, and list the checks that ran. Include screenshots for visible UI changes when available.
+Follow [CONTRIBUTING.md](CONTRIBUTING.md) for issue drafts, commits, and pull request handoff.
 
 Use the [Valence development skill](.agents/skills/valence-development/SKILL.md) for changes to backend contracts, submission and judge lifecycles, or problem import.
