@@ -1,4 +1,3 @@
-# yaml-language-server: $schema=../../../docs/problem.schema.json
 version: 0
 slug: reverse-string
 title: "Reverse a String"

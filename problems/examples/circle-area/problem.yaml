@@ -1,4 +1,3 @@
-# yaml-language-server: $schema=../../../docs/problem.schema.json
 version: 0
 slug: circle-area
 title: "Circle Area"
