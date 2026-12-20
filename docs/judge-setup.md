@@ -26,6 +26,13 @@ Isolate v2.7 needs a Linux kernel with cgroups v2 and `clone3` support. Use
 kernel 5.19 or newer for cgroup memory usage reporting. Reserve UIDs and GIDs
 60000–60999 for sandbox users.
 
+The entrypoint mounts a 512 MiB tmpfs with user quotas at
+`/var/local/lib/isolate`. The wrapper sets a 128 MiB and 4,096 inode quota
+per box. Hosts without kernel tmpfs quota support can bind-mount a dedicated
+filesystem with user quotas enabled at that path. Keep the volume private to
+one worker. Startup checks that isolate can set a quota on the mounted
+filesystem.
+
 ## Verify and start
 
 ```sh
@@ -49,6 +56,25 @@ path available through the container's cgroup mount and set
 own delegated subtree, with the three controllers enabled for children.
 Running with a delegated cgroup still requires the namespace and mount
 privileges isolate uses to create its boxes.
+
+## Test the Go isolate wrapper
+
+The sandbox package tests use a stand-in for the isolate CLI by default. Run
+the integration cases with the worker image on a host that meets the
+requirements above. The worker entrypoint prepares the cgroup and runs the
+tests as the `judge` user.
+
+```sh
+(
+    test_dir=$(mktemp -d)
+    trap 'rm -rf "$test_dir"' EXIT
+    CGO_ENABLED=0 go test -c -o "$test_dir/sandbox.test" ./services/judge-worker/internal/sandbox
+    docker run --rm --privileged --cgroupns=private \
+        -e VALENCE_TEST_ISOLATE=1 \
+        --mount "type=bind,src=$test_dir/sandbox.test,dst=/usr/local/bin/judge-worker,readonly" \
+        valence-judge -test.v -test.run '^TestIsolateWorkerImage$'
+)
+```
 
 ## Troubleshooting
 

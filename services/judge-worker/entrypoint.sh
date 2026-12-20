@@ -54,6 +54,12 @@ fi
 install -d -m 0755 /run/isolate/locks
 printf '%s\n' "$sandbox_group" > /run/isolate/cgroup
 
+box_root=/var/local/lib/isolate
+if ! mountpoint -q "$box_root"; then
+    mount -t tmpfs -o size=512m,nr_inodes=32768,mode=0755,nodev,nosuid,usrquota tmpfs "$box_root" ||
+        fail "cannot mount quota-enabled tmpfs at $box_root; provide a dedicated filesystem with user quotas"
+fi
+
 TERM=dumb isolate-check-environment ||
     fail "isolate-check-environment failed; fix the reported settings on the judge host"
 
@@ -64,7 +70,8 @@ cleanup_smoke_box() {
 
 trap cleanup_smoke_box EXIT
 trap 'exit 1' HUP INT TERM
-as_worker isolate --cg --init >/dev/null || fail "isolate could not initialize the smoke-test box"
+as_worker isolate --cg --quota=1024,64 --init >/dev/null ||
+    fail "isolate could not initialize the smoke-test box with a workspace quota"
 as_worker isolate --cg --time=1 --wall-time=2 --cg-mem=65536 --run -- /bin/echo hi ||
     fail "isolate could not run the smoke test with CPU, wall-time, and memory limits"
 trap - EXIT HUP INT TERM
