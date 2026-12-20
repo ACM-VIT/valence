@@ -54,8 +54,6 @@ fi
 install -d -m 0755 /run/isolate/locks
 printf '%s\n' "$sandbox_group" > /run/isolate/cgroup
 
-# Match box_root in isolate.conf. Allow a dedicated quota-enabled mount
-# supplied by the operator when the host kernel lacks tmpfs quotas.
 box_root=/var/local/lib/isolate
 if ! mountpoint -q "$box_root"; then
     mount -t tmpfs -o size=512m,nr_inodes=32768,mode=0755,nodev,nosuid,usrquota tmpfs "$box_root" ||

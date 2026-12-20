@@ -17,11 +17,9 @@ import (
 )
 
 const (
-	isolateBinary = "/usr/local/bin/isolate"
-	// Match num_boxes in the worker image's isolate.conf.
-	boxCount       = 1000
-	cleanupTimeout = 5 * time.Second
-	// isolate takes the workspace quota in 1 KiB blocks and inodes.
+	isolateBinary      = "/usr/local/bin/isolate"
+	boxCount           = 1000
+	cleanupTimeout     = 5 * time.Second
 	workspaceQuota     = "131072,4096"
 	maxDiagnosticBytes = 4096
 )
@@ -34,19 +32,13 @@ type Limits struct {
 	FileSizeKiB int
 }
 
-// Request describes one command. Command and Dir resolve inside the box.
-// Dir is relative to /box and defaults to /box. Command is passed to execve
-// directly, so use an absolute toolchain path or a path relative to Dir.
 type Request struct {
 	Command string
 	Args    []string
 	Dir     string
 	Limits  Limits
-	Stdin   *os.File // Optional read-only input, owned by the caller.
+	Stdin   *os.File
 
-	// Prepare stages files before execution. Collect retrieves files after
-	// execution, including on a nonzero exit, before cleanup. The roots are
-	// valid only during the callback. Collected files are untrusted data.
 	Prepare func(*os.Root) error
 	Collect func(*os.Root) error
 }
@@ -61,8 +53,6 @@ const (
 	OutputLimit Outcome = "output_limit"
 )
 
-// Result describes a completed sandbox run. ExitCode is meaningful for
-// Exited, and Signal is set when isolate reports a terminating signal.
 type Result struct {
 	Outcome   Outcome
 	ExitCode  int
@@ -74,15 +64,11 @@ type Result struct {
 	Stderr    []byte
 }
 
-// Isolate runs one command at a time in a reserved box from the worker's
-// private isolate configuration. Give each concurrent worker slot its own ID.
 type Isolate struct {
 	bin   string
 	boxID int
 }
 
-// Isolate only locks individual CLI calls. Protect the entire init/run/cleanup
-// lifecycle from another caller in this worker, even across Isolate instances.
 var activeBoxes [boxCount]sync.Mutex
 
 func NewIsolate(boxID int) (*Isolate, error) {
@@ -92,8 +78,6 @@ func NewIsolate(boxID int) (*Isolate, error) {
 	return &Isolate{bin: isolateBinary, boxID: boxID}, nil
 }
 
-// Run returns a result for program exits and limits. An error means the run
-// was canceled, the requested operation failed, or the box could not be released.
 func (s *Isolate) Run(ctx context.Context, req Request) (result Result, err error) {
 	if err := ctx.Err(); err != nil {
 		return Result{}, err
@@ -107,8 +91,6 @@ func (s *Isolate) Run(ctx context.Context, req Request) (result Result, err erro
 	}
 	defer lock.Unlock()
 
-	// A failed or interrupted init can leave a partially initialized box.
-	// Reserve this ID through cleanup, even if the caller cancels the run.
 	defer func() {
 		cleanupCtx, cancel := context.WithTimeout(context.Background(), cleanupTimeout)
 		defer cancel()
@@ -156,8 +138,6 @@ func (r Request) validate() error {
 		l.Processes < 1 || l.Processes > math.MaxInt32 {
 		return errors.New("isolate memory and process limits must be positive")
 	}
-	// Captured streams are read into memory and use the same per-file
-	// limit as files created by the program.
 	if l.FileSizeKiB < 1 || l.FileSizeKiB > 64*1024 {
 		return errors.New("isolate file size limit must be within 1 KiB and 64 MiB")
 	}
@@ -179,8 +159,6 @@ func accessWorkspace(path string, fn func(*os.Root) error) error {
 func (s *Isolate) command(ctx context.Context, args ...string) *exec.Cmd {
 	boxArgs := []string{"--cg", "--box-id=" + strconv.Itoa(s.boxID)}
 	cmd := exec.CommandContext(ctx, s.bin, append(boxArgs, args...)...)
-	// Let the isolate keeper terminate its children and restore ownership
-	// before invoking --cleanup. WaitDelay bounds an unresponsive keeper.
 	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
 	cmd.WaitDelay = 2 * time.Second
 	return cmd
@@ -202,7 +180,6 @@ func (s *Isolate) lifecycle(ctx context.Context, action string, args ...string) 
 }
 
 func (s *Isolate) run(ctx context.Context, req Request) (Result, error) {
-	// Keep metadata and inherited output files outside the sandbox mount.
 	dir, err := os.MkdirTemp("", "valence-isolate-")
 	if err != nil {
 		return Result{}, err
