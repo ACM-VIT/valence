@@ -1,0 +1,7 @@
+version: 0
+slug: circle-area
+title: "Circle Area"
+time_limit_ms: 1000
+memory_limit_mb: 256
+checker: "float:1e-6"
+samples: [1, 2]
