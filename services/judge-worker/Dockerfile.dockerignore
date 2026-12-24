@@ -3,6 +3,8 @@
 !go.sum
 !gen/
 !gen/**
+!judge/
+!judge/**
 !pkg/
 !pkg/**
 !services/
