@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 )
 
 type Result struct {
@@ -26,6 +27,9 @@ func Parse(spec string) (Checker, error) {
 	case "tokens":
 		return tokens{}, nil
 	default:
+		if epsilon, ok := strings.CutPrefix(spec, "float:"); ok {
+			return parseFloatChecker(epsilon)
+		}
 		return nil, fmt.Errorf("%w: %q", ErrUnknown, spec)
 	}
 }
