@@ -63,9 +63,9 @@ does that.
 ### Checkers
 
 - `exact`: the output must equal the expected output byte for byte.
-- `tokens`: both outputs are split on whitespace (spaces, tabs, newlines) and
-  the token lists must be equal. Extra blank lines and trailing spaces do not
-  matter. This is the default because it is what most problems want.
+- `tokens`: both outputs are split on ASCII whitespace and the token lists
+  must be equal. Extra blank lines and trailing spaces do not matter. This is
+  the default because it is what most problems want.
 - `float:EPS`: like `tokens`, but a pair of tokens that both parse as numbers
   matches when the absolute or relative difference is at most `EPS`. `EPS` is
   a plain decimal or exponent number, matching
