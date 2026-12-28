@@ -138,6 +138,9 @@ func TestJudgeRunsInOrderAndStopsAtFirstFailure(t *testing.T) {
 					judge.Progress{Stage: judge.Checking, Test: i + 1})
 			}
 			want.Tests[len(want.Tests)-1].Verdict = tc.verdict
+			if tc.verdict == judge.WrongAnswer {
+				want.Tests[len(want.Tests)-1].CheckerMessage = "token 1 differs"
+			}
 			if !reflect.DeepEqual(result, want) {
 				t.Fatalf("Judge() = %+v, want %+v", result, want)
 			}
@@ -269,6 +272,23 @@ func TestJudgeInIsolate(t *testing.T) {
 				result.Tests[tc.testCount-1].Ordinal != tc.testCount || result.MaxMemoryKiB <= 0 {
 				t.Fatalf("Judge() = %+v, %v", result, err)
 			}
+			if tc.verdict == judge.WrongAnswer && result.Tests[tc.testCount-1].CheckerMessage != "token 1 differs" {
+				t.Fatalf("missing checker message: %+v", result.Tests[tc.testCount-1])
+			}
 		})
 	}
+
+	t.Run("Python output limit", func(t *testing.T) {
+		languages, data, job := judgeFixture(t)
+		job.Source = []byte("print('x' * 1024)\n")
+		limited := sandboxRunFunc(func(ctx context.Context, req sandbox.Request) (sandbox.Result, error) {
+			req.Limits.FileSizeKiB = 1
+			return runner.Run(ctx, req)
+		})
+		result, err := New(limited, languages, data).Judge(t.Context(), job, nil)
+		if err != nil || result.Verdict != judge.OutputLimitExceeded || len(result.Tests) != 1 ||
+			result.Tests[0].Ordinal != 1 || result.Tests[0].Verdict != judge.OutputLimitExceeded {
+			t.Fatalf("Judge() = %+v, %v; want an output limit on test 1", result, err)
+		}
+	})
 }

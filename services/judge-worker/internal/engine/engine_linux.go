@@ -150,6 +150,7 @@ func (e *Engine) runTest(ctx context.Context, test judge.Test, command sandbox.R
 		result.Verdict = judge.Accepted
 		if !checked.OK {
 			result.Verdict = judge.WrongAnswer
+			result.CheckerMessage = checked.Message
 		}
 	case sandbox.Signaled:
 		result.Verdict = judge.RuntimeError
