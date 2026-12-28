@@ -26,6 +26,8 @@ const (
 	maxDiagnosticBytes = 4096
 )
 
+var errOutputLimit = errors.New("sandbox output limit exceeded")
+
 type Limits struct {
 	CPUTime     time.Duration
 	WallTime    time.Duration
@@ -200,7 +202,9 @@ func (s *Isolate) run(ctx context.Context, req Request) (Result, error) {
 	defer stderr.Close()
 
 	l := req.Limits
-	cmd := s.command(ctx, "--silent", "--meta="+meta,
+	runCtx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	cmd := s.command(runCtx, "--silent", "--meta="+meta,
 		"--time="+isolateSeconds(l.CPUTime), "--wall-time="+isolateSeconds(l.WallTime),
 		"--cg-mem="+strconv.Itoa(l.MemoryKiB), "--processes="+strconv.Itoa(l.Processes),
 		"--fsize="+strconv.Itoa(l.FileSizeKiB), "--chdir="+filepath.Join("/box", req.Dir),
@@ -210,13 +214,20 @@ func (s *Isolate) run(ctx context.Context, req Request) (Result, error) {
 	if req.Stdin != nil {
 		cmd.Stdin = req.Stdin
 	}
-	cmd.Stdout, cmd.Stderr = stdout, stderr
+	outputBytes := l.FileSizeKiB * 1024
+	out := cappedOutput{file: stdout, remaining: outputBytes, cancel: cancel}
+	diag := cappedOutput{file: stderr, remaining: outputBytes, cancel: cancel}
+	cmd.Stdout, cmd.Stderr = &out, &diag
 	runErr := cmd.Run()
 	if ctx.Err() != nil {
 		return Result{}, ctx.Err()
 	}
+	if err := errors.Join(out.err, diag.err); err != nil {
+		return Result{}, fmt.Errorf("write sandbox output: %w", err)
+	}
+	exceededOutput := context.Cause(runCtx) == errOutputLimit
 	code := 0
-	if runErr != nil {
+	if runErr != nil && !(exceededOutput && errors.Is(runErr, context.Canceled)) {
 		var exitErr *exec.ExitError
 		if !errors.As(runErr, &exitErr) {
 			return Result{}, fmt.Errorf("start isolate box %d: %w", s.boxID, runErr)
@@ -236,6 +247,9 @@ func (s *Isolate) run(ctx context.Context, req Request) (Result, error) {
 	if code != 0 && code != 1 || (code == 0) != success && result.Outcome != OutOfMemory {
 		return Result{}, fmt.Errorf("isolate exit %d disagrees with sandbox result %s (program exit %d)", code, result.Outcome, result.ExitCode)
 	}
+	if exceededOutput {
+		result.Outcome = OutputLimit
+	}
 	result.Stdout, err = os.ReadFile(stdout.Name())
 	if err != nil {
 		return Result{}, fmt.Errorf("read sandbox stdout: %w", err)
@@ -245,6 +259,30 @@ func (s *Isolate) run(ctx context.Context, req Request) (Result, error) {
 		return Result{}, fmt.Errorf("read sandbox stderr: %w", err)
 	}
 	return result, nil
+}
+
+type cappedOutput struct {
+	file      *os.File
+	remaining int
+	cancel    context.CancelCauseFunc
+	err       error
+}
+
+func (o *cappedOutput) Write(data []byte) (int, error) {
+	keep := min(len(data), o.remaining)
+	if keep > 0 {
+		n, err := o.file.Write(data[:keep])
+		o.remaining -= n
+		if err != nil {
+			o.err = err
+			o.cancel(err)
+			return n, err
+		}
+	}
+	if keep < len(data) {
+		o.cancel(errOutputLimit)
+	}
+	return len(data), nil
 }
 
 func withIsolateDiagnostic(cause error, stderrPath string) error {

@@ -52,10 +52,11 @@ type Job struct {
 }
 
 type TestResult struct {
-	Ordinal   int
-	Verdict   Verdict
-	Time      time.Duration
-	MemoryKiB int64
+	Ordinal        int
+	Verdict        Verdict
+	Time           time.Duration
+	MemoryKiB      int64
+	CheckerMessage string
 }
 
 type Result struct {

@@ -92,7 +92,9 @@ func TestRunLifecycle(t *testing.T) {
 	}
 	assertBoxRemoved(t, filepath.Join(state, "allocated"))
 
-	_, err = box.Run(t.Context(), testRequest("missing-metadata"))
+	diagnostic := testRequest("missing-metadata")
+	diagnostic.Limits.FileSizeKiB = 8
+	_, err = box.Run(t.Context(), diagnostic)
 	if !errors.Is(err, os.ErrNotExist) || !strings.Contains(err.Error(), "could not open metadata") ||
 		!strings.Contains(err.Error(), "[truncated]") || strings.Contains(err.Error(), "beyond the limit") {
 		t.Fatalf("expected a bounded isolate diagnostic with the underlying metadata error, got %v", err)
@@ -302,6 +304,18 @@ func TestIsolateWorkerImage(t *testing.T) {
 		}
 		if got.Outcome != OutputLimit || len(got.Stdout) != 1024 {
 			t.Fatalf("expected 1 KiB output limit, got %s and %d bytes", got.Outcome, len(got.Stdout))
+		}
+		assertBoxRemoved(t, boxDir)
+	})
+
+	t.Run("nonzero exit at exact output limit", func(t *testing.T) {
+		req := testRequest("/usr/bin/python3", "-c", "print('x' * 1023); raise SystemExit(1)")
+		got, err := box.Run(t.Context(), req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Outcome != Exited || got.ExitCode != 1 || len(got.Stdout) != 1024 {
+			t.Fatalf("expected exit 1 with 1 KiB output, got %s, exit %d, and %d bytes", got.Outcome, got.ExitCode, len(got.Stdout))
 		}
 		assertBoxRemoved(t, boxDir)
 	})
