@@ -3,6 +3,7 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY gen/ ./gen/
+COPY judge/ ./judge/
 COPY pkg/ ./pkg/
 COPY services/judge-worker/ ./services/judge-worker/
 ARG VCS_REF=unknown
