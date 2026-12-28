@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"testing/iotest"
+
+	"github.com/ACM-VIT/valence/pkg/judge"
 )
 
 func TestCheck(t *testing.T) {
@@ -50,6 +52,17 @@ func TestCheck(t *testing.T) {
 				t.Errorf("Check() = %+v, want message %q", result, tc.message)
 			}
 		})
+	}
+}
+
+func TestTokenAtOutputCap(t *testing.T) {
+	token := strings.Repeat("a", judge.MaxOutputBytes)
+	scanner := newTokenScanner(strings.NewReader(token))
+	if !scanner.Scan() || len(scanner.Bytes()) != judge.MaxOutputBytes {
+		t.Fatalf("read %d bytes, error %v", len(scanner.Bytes()), scanner.Err())
+	}
+	if scanner.Scan() || scanner.Err() != nil {
+		t.Fatalf("expected EOF after a token at the output cap, error %v", scanner.Err())
 	}
 }
 

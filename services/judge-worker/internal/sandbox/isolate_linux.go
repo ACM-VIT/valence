@@ -14,6 +14,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/ACM-VIT/valence/pkg/judge"
 )
 
 const (
@@ -138,8 +140,8 @@ func (r Request) validate() error {
 		l.Processes < 1 || l.Processes > math.MaxInt32 {
 		return errors.New("isolate memory and process limits must be positive")
 	}
-	if l.FileSizeKiB < 1 || l.FileSizeKiB > 64*1024 {
-		return errors.New("isolate file size limit must be within 1 KiB and 64 MiB")
+	if l.FileSizeKiB < 1 || l.FileSizeKiB > judge.MaxOutputKiB {
+		return fmt.Errorf("isolate file size limit must be within 1 and %d KiB", judge.MaxOutputKiB)
 	}
 	return nil
 }
