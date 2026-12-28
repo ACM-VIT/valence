@@ -61,54 +61,28 @@ func (tokens) Check(expected, actual io.Reader) (Result, error) {
 }
 
 func compareTokens(expected, actual io.Reader, equal func(expected, actual []byte) bool) (Result, error) {
-	want := tokenizer{reader: bufio.NewReader(expected)}
-	got := tokenizer{reader: bufio.NewReader(actual)}
+	want := newTokenScanner(expected)
+	got := newTokenScanner(actual)
 
 	for position := 1; ; position++ {
-		wantToken, wantErr := want.next()
-		if wantErr != nil && wantErr != io.EOF {
-			return Result{}, fmt.Errorf("read expected output: %w", wantErr)
+		hasExpected := want.Scan()
+		if err := want.Err(); err != nil {
+			return Result{}, fmt.Errorf("read expected output: %w", err)
 		}
-		gotToken, gotErr := got.next()
-		if gotErr != nil && gotErr != io.EOF {
-			return Result{}, fmt.Errorf("read contestant output: %w", gotErr)
+		hasActual := got.Scan()
+		if err := got.Err(); err != nil {
+			return Result{}, fmt.Errorf("read contestant output: %w", err)
 		}
 
 		switch {
-		case wantErr == io.EOF && gotErr == io.EOF:
+		case !hasExpected && !hasActual:
 			return Result{OK: true}, nil
-		case wantErr == io.EOF:
+		case !hasExpected:
 			return Result{Message: fmt.Sprintf("extra output at token %d", position)}, nil
-		case gotErr == io.EOF:
+		case !hasActual:
 			return Result{Message: fmt.Sprintf("output ended before token %d", position)}, nil
-		case !equal(wantToken, gotToken):
+		case !equal(want.Bytes(), got.Bytes()):
 			return Result{Message: fmt.Sprintf("token %d differs", position)}, nil
-		}
-	}
-}
-
-type tokenizer struct {
-	reader *bufio.Reader
-	token  []byte
-}
-
-func (t *tokenizer) next() ([]byte, error) {
-	t.token = t.token[:0]
-	for {
-		b, err := t.reader.ReadByte()
-		if err != nil {
-			if err == io.EOF && len(t.token) != 0 {
-				return t.token, nil
-			}
-			return nil, err
-		}
-		switch b {
-		case ' ', '\t', '\n', '\r', '\v', '\f':
-			if len(t.token) != 0 {
-				return t.token, nil
-			}
-		default:
-			t.token = append(t.token, b)
 		}
 	}
 }
