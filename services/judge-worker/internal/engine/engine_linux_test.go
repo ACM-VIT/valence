@@ -2,7 +2,9 @@ package engine
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"reflect"
@@ -15,6 +17,7 @@ import (
 	"github.com/ACM-VIT/valence/pkg/judge"
 	"github.com/ACM-VIT/valence/pkg/lang"
 	"github.com/ACM-VIT/valence/services/judge-worker/internal/sandbox"
+	"github.com/ACM-VIT/valence/services/judge-worker/internal/testcache"
 )
 
 type sandboxRunFunc func(context.Context, sandbox.Request) (sandbox.Result, error)
@@ -160,6 +163,51 @@ func TestJudgeRunsInOrderAndStopsAtFirstFailure(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestJudgeReusesVerifiedTestFilesAcrossSubmissions(t *testing.T) {
+	languages, data, job := judgeFixture(t)
+	add := func(content string) blob.Key {
+		key := blob.Key(fmt.Sprintf("%x", sha256.Sum256([]byte(content))))
+		data.content[key] = content
+		return key
+	}
+	input, output := add("1 2\n"), add("3\n")
+	job.Tests = []judge.Test{{Ordinal: 1, Input: input, Output: output}}
+	cache, err := testcache.New(data, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cache.Close()
+
+	var first os.FileInfo
+	runner := sandboxRunFunc(func(_ context.Context, req sandbox.Request) (sandbox.Result, error) {
+		info, err := req.Stdin.Stat()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if first != nil && !os.SameFile(first, info) {
+			t.Fatal("cache hit copied input to a new file")
+		}
+		first = info
+		b, err := io.ReadAll(req.Stdin)
+		if err != nil || string(b) != "1 2\n" {
+			t.Fatalf("sandbox input = %q, %v", b, err)
+		}
+		return sandbox.Result{Outcome: sandbox.Exited, Stdout: []byte("3\n")}, nil
+	})
+
+	e := New(runner, languages, cache)
+	for range 2 {
+		job.SubmissionID++
+		result, err := e.Judge(t.Context(), job, nil)
+		if err != nil || result.Verdict != judge.Accepted {
+			t.Fatalf("Judge() = %+v, %v", result, err)
+		}
+	}
+	if !slices.Equal(data.reads, []blob.Key{input, output}) {
+		t.Fatalf("expected one fetch per test file, got %v", data.reads)
 	}
 }
 

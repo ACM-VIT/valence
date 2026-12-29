@@ -20,15 +20,17 @@ import (
 	"github.com/ACM-VIT/valence/pkg/server"
 	"github.com/ACM-VIT/valence/services/judge-worker/internal/engine"
 	"github.com/ACM-VIT/valence/services/judge-worker/internal/sandbox"
+	"github.com/ACM-VIT/valence/services/judge-worker/internal/testcache"
 	"github.com/ACM-VIT/valence/services/judge-worker/internal/worker"
 )
 
 type workerConfig struct {
-	DatabaseURL string `env:"DATABASE_URL,notEmpty"`
-	JudgeAPIURL string `env:"JUDGE_API_URL,notEmpty"`
-	JudgeSecret string `env:"JUDGE_SECRET,notEmpty"`
-	BlobDir     string `env:"BLOB_DIR" envDefault:".data/blobs"`
-	MaxCodeKiB  int    `env:"MAX_CODE_KIB" envDefault:"64"`
+	DatabaseURL    string `env:"DATABASE_URL,notEmpty"`
+	JudgeAPIURL    string `env:"JUDGE_API_URL,notEmpty"`
+	JudgeSecret    string `env:"JUDGE_SECRET,notEmpty"`
+	BlobDir        string `env:"BLOB_DIR" envDefault:".data/blobs"`
+	MaxCodeKiB     int    `env:"MAX_CODE_KIB" envDefault:"64"`
+	TestCacheBytes int64  `env:"JUDGE_TEST_CACHE_BYTES" envDefault:"268435456"`
 }
 
 func runWorker(ctx context.Context, addr string, languages *lang.Registry) error {
@@ -60,7 +62,12 @@ func runWorker(ctx context.Context, addr string, languages *lang.Registry) error
 	if err != nil {
 		return err
 	}
-	runner := engine.New(box, languages, blobs)
+	cache, err := testcache.New(blobs, cfg.TestCacheBytes)
+	if err != nil {
+		return fmt.Errorf("JUDGE_TEST_CACHE_BYTES: %w", err)
+	}
+	defer cache.Close()
+	runner := engine.New(box, languages, cache)
 	jobs := pgqueue.New(pool)
 	defer jobs.Close()
 	loader := worker.NewLoader(pool, blobs, cfg.MaxCodeKiB*1024)
