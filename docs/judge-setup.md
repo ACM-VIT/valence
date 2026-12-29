@@ -77,6 +77,26 @@ tests as the `judge` user.
 )
 ```
 
+## Test the C17 reference solution
+
+From the repository root, mount the A + B package read-only. The worker engine
+compiles `solutions/ac-main.c` with the registered GCC command and runs the
+solution on all five inputs in isolate. Test 04 expects `4000000000`, which
+exceeds the signed 32-bit range.
+
+```sh
+(
+    test_dir=$(mktemp -d)
+    trap 'rm -rf "$test_dir"' EXIT
+    CGO_ENABLED=0 go test -c -o "$test_dir/engine.test" ./services/judge-worker/internal/engine
+    docker run --rm --privileged --cgroupns=private \
+        -e VALENCE_TEST_ISOLATE=1 \
+        --mount "type=bind,src=$test_dir/engine.test,dst=/usr/local/bin/judge-worker,readonly" \
+        --mount "type=bind,src=$PWD/problems/examples/aplusb,dst=/aplusb,readonly" \
+        valence-judge -test.v -test.run '^TestC17APlusBInIsolate$'
+)
+```
+
 ## Troubleshooting
 
 | Startup message | What to check |

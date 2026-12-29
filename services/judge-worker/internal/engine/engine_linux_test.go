@@ -261,12 +261,6 @@ func TestJudgeInIsolate(t *testing.T) {
 		verdict   judge.Verdict
 		testCount int
 	}{
-		{"C17 accepted", "c17", `#include <stdio.h>
-int main(void) {
-    long long a, b;
-    if (scanf("%lld %lld", &a, &b) != 2) return 1;
-    printf("%lld\n", a + b);
-}`, judge.Accepted, 3},
 		{"C++ accepted", "cpp17", "#include <iostream>\nint main() { int a, b; std::cin >> a >> b; std::cout << a+b << '\\n'; }", judge.Accepted, 3},
 		{"Python wrong answer", "python3", "print(3)\n", judge.WrongAnswer, 2},
 	} {
