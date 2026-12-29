@@ -17,6 +17,7 @@ import (
 	"github.com/ACM-VIT/valence/gen/go/valence/v1/valencev1connect"
 	"github.com/ACM-VIT/valence/pkg/blob"
 	"github.com/ACM-VIT/valence/pkg/config"
+	"github.com/ACM-VIT/valence/pkg/lang"
 	"github.com/ACM-VIT/valence/pkg/queue/pgqueue"
 	"github.com/ACM-VIT/valence/pkg/server"
 	"github.com/ACM-VIT/valence/pkg/session"
@@ -92,10 +93,14 @@ func run() error {
 	}
 	mux.Handle(valencev1connect.NewProblemServiceHandler(problems.NewService(pool, blobs)))
 
+	languages, err := lang.Default()
+	if err != nil {
+		return fmt.Errorf("load language registry: %w", err)
+	}
 	jobs := pgqueue.New(pool)
 	defer jobs.Close()
 	mux.Handle(valencev1connect.NewSubmissionServiceHandler(
-		submissions.NewService(pool, blobs, jobs.EnqueueTx, cfg.MaxCodeKiB, submissions.SubmitLimits{
+		submissions.NewService(pool, blobs, jobs.EnqueueTx, languages, cfg.MaxCodeKiB, submissions.SubmitLimits{
 			Cooldown:  time.Duration(cfg.JudgeSubmitCooldownSeconds) * time.Second,
 			MaxActive: cfg.JudgeMaxActiveSubmissions,
 		}),

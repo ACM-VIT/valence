@@ -13,8 +13,15 @@ func TestDefaultRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := registry.IDs(); !slices.Equal(got, []string{"cpp17", "python3"}) {
-		t.Fatalf("IDs = %v, want cpp17 and python3", got)
+	if got := registry.IDs(); !slices.Equal(got, []string{"c17", "cpp17", "python3"}) {
+		t.Fatalf("IDs = %v, want c17, cpp17 and python3", got)
+	}
+	c, ok := registry.Get("c17")
+	if !ok || c.Source != "main.c" || c.Artifact != "main" ||
+		!slices.Equal(c.Compile, []string{"/usr/bin/gcc", "-std=gnu17", "-O2", "-pipe", "-o", "main", "main.c", "-lm"}) ||
+		!slices.Equal(c.Run, []string{"./main"}) || c.CompileLimits.MemoryKiB != 524288 ||
+		c.RunProcesses != 1 || !strings.Contains(c.Template, "int main(void)") {
+		t.Fatalf("unexpected C17 entry: %+v", c)
 	}
 	cpp, ok := registry.Get("cpp17")
 	if !ok || cpp.Source != "main.cpp" || cpp.Artifact != "main" ||

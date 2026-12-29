@@ -15,6 +15,7 @@ import (
 	"github.com/ACM-VIT/valence/gen/go/db"
 	v1 "github.com/ACM-VIT/valence/gen/go/valence/v1"
 	"github.com/ACM-VIT/valence/pkg/blob"
+	"github.com/ACM-VIT/valence/pkg/lang"
 	"github.com/ACM-VIT/valence/pkg/queue"
 	"github.com/ACM-VIT/valence/services/api/internal/auth"
 )
@@ -25,6 +26,7 @@ type Service struct {
 	pool         *pgxpool.Pool
 	blobs        blob.Store
 	enqueue      enqueueFunc
+	languages    *lang.Registry
 	maxCodeBytes int
 	limits       SubmitLimits
 	cooldown     submitCooldown
@@ -35,9 +37,9 @@ type SubmitLimits struct {
 	MaxActive int64
 }
 
-func NewService(pool *pgxpool.Pool, blobs blob.Store, enqueue enqueueFunc, maxCodeKiB int, limits SubmitLimits) *Service {
+func NewService(pool *pgxpool.Pool, blobs blob.Store, enqueue enqueueFunc, languages *lang.Registry, maxCodeKiB int, limits SubmitLimits) *Service {
 	return &Service{
-		pool: pool, blobs: blobs, enqueue: enqueue, maxCodeBytes: maxCodeKiB * 1024,
+		pool: pool, blobs: blobs, enqueue: enqueue, languages: languages, maxCodeBytes: maxCodeKiB * 1024,
 		limits: limits, cooldown: newSubmitCooldown(limits.Cooldown, time.Now),
 	}
 }
@@ -52,9 +54,7 @@ func (s *Service) SubmitSolution(
 	}
 
 	in := req.Msg
-	switch in.Language {
-	case "cpp17", "python3":
-	default:
+	if _, ok := s.languages.Get(in.Language); !ok {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("unsupported language"))
 	}
 	if in.Source == "" {

@@ -112,7 +112,7 @@ Files are named `<verdict>-<name>.<ext>`:
 - `verdict` is the verdict the solution is expected to get on the full test
   set: `ac`, `wa`, `tle`, `mle`, `re`, `ole` or `ce`.
 - `name` is a short lowercase description, e.g. `int-overflow`.
-- `ext` picks the language: `.cpp` is C++17, `.py` is Python 3.
+- `ext` picks the language. Use `.c` for C17, `.cpp` for C++17, and `.py` for Python 3.
 
 The expected verdict is the first failing test's verdict, the same way the
 judge reports it. A `wa-` solution may pass some tests, but it must not get
@@ -145,6 +145,7 @@ problems/examples/aplusb/
     04.in  04.out    # 2000000000 2000000000   -> 4000000000
     05.in  05.out    # -1000000000 -1000000000 -> -2000000000
   solutions/
+    ac-main.c
     ac-main.cpp
     ac-main.py
     wa-int-overflow.cpp
@@ -175,5 +176,5 @@ trap this problem sets.
 Tests 01 and 02 are the samples shown on the page. Test 04 is the one that
 matters: `2000000000 + 2000000000 = 4000000000` overflows `int`, so
 `wa-int-overflow.cpp` passes 01 to 03 and 05 and fails 04. The `.out` files
-were generated with `python3 solutions/ac-main.py`, and both `ac-` solutions
-agree on all five.
+were generated with `python3 solutions/ac-main.py`, and all three `ac-`
+solutions agree on all five.
