@@ -108,3 +108,27 @@ from the same lease succeeds and preserves the first result.
 Each `ReportResult` test may include a `checker_message` of up to 4096 bytes.
 If any message exceeds that limit or contains a NUL character, the server
 rejects the entire request with `InvalidArgument` before saving the verdict.
+
+## Worker loop
+
+The [Linux worker](judge-setup.md) leases one `judge` job at a time for
+30 seconds and renews it every 10 seconds through the final report.
+The payload's `submission_id` identifies the submission. An omitted
+`attempt` means the first attempt. Each redelivery gets a new lease
+generation and starts its progress sequence over.
+
+After claiming, the worker loads the source, limits, checker and ordered
+test hashes. It verifies blob-backed source against its digest. Imports
+replace the old tests, so an unavailable revision produces `IE` instead
+of using a different revision's tests.
+
+The worker retries infrastructure errors during loading or execution twice.
+Each accepted `retryable_error` report increments the attempt's retry count.
+A third failure produces `IE`, freeing the user's submission slot. Queue
+redelivery alone does not consume a retry. The worker releases retryable
+jobs with a five-second delay.
+
+If renewal fails or the worker shuts down, execution is cancelled
+and the outstanding lease expires. The worker acknowledges the job only
+after the API confirms the final result. If the response or acknowledgment
+was lost, a later delivery checks the attempt for an existing final result.

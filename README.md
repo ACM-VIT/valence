@@ -34,11 +34,12 @@ goose -dir db/migrations postgres "$DATABASE_URL" up
 
 ### 3. Run the services
 
-Each in its own terminal:
+Run the API and web app in separate terminals. To process submissions, set
+`JUDGE_SECRET` and `INTERNAL_ADDR=127.0.0.1:8082` on the API and follow the
+[Linux judge worker setup](docs/judge-setup.md).
 
 ```bash
 go run ./services/api/cmd/api                    # http://localhost:8080/healthz
-go run ./services/judge-worker/cmd/judge-worker  # http://localhost:8081/healthz
 pnpm --filter web dev                            # http://localhost:5173
 ```
 

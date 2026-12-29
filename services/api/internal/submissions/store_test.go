@@ -281,3 +281,29 @@ func TestListUserSubmissions(t *testing.T) {
 		t.Fatalf("filtered by problem: %d for another problem, %d for this one; want 0 and 3", len(none), len(mine))
 	}
 }
+
+func TestRetryCountFollowsAcceptedReports(t *testing.T) {
+	pool, userID, problemID := setup(t)
+	s, q := NewStore(pool), db.New(pool)
+	id := submit(t, q, userID, problemID)
+	ctx := t.Context()
+	if err := s.Claim(ctx, id, 1, "a", 1, db.SubmissionStatusQueued); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetStatus(ctx, id, 1, "a", 1, db.SubmissionStatusLeased, db.SubmissionStatusRetryableError, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Claim(ctx, id, 1, "b", 2, db.SubmissionStatusRetryableError); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetStatus(ctx, id, 1, "a", 2, db.SubmissionStatusLeased, db.SubmissionStatusRetryableError, nil); !errors.Is(err, ErrStale) {
+		t.Fatalf("stale retry: %v", err)
+	}
+	if err := s.SetStatus(ctx, id, 1, "b", 1, db.SubmissionStatusLeased, db.SubmissionStatusCompiling, nil); err != nil {
+		t.Fatal(err)
+	}
+	a, err := q.GetAttempt(ctx, db.GetAttemptParams{SubmissionID: id, Attempt: 1})
+	if err != nil || a.InfraRetries != 1 {
+		t.Fatalf("infra_retries = %d, err %v", a.InfraRetries, err)
+	}
+}

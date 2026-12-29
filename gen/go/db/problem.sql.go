@@ -86,6 +86,56 @@ type InsertTestsParams struct {
 	IsSample   bool
 }
 
+const listJudgeTests = `-- name: ListJudgeTests :many
+SELECT p.time_limit_ms, p.memory_limit_kib, p.checker, t.ordinal, t.input_hash, t.output_hash
+FROM problems p
+JOIN tests t ON t.problem_id = p.id
+WHERE p.id = $1 AND p.revision = $2
+ORDER BY t.ordinal
+`
+
+type ListJudgeTestsParams struct {
+	ID       int64
+	Revision int32
+}
+
+type ListJudgeTestsRow struct {
+	TimeLimitMs    int32
+	MemoryLimitKib int32
+	Checker        string
+	Ordinal        int32
+	InputHash      string
+	OutputHash     string
+}
+
+// Read limits and tests from one snapshot of the submitted revision.
+func (q *Queries) ListJudgeTests(ctx context.Context, arg ListJudgeTestsParams) ([]ListJudgeTestsRow, error) {
+	rows, err := q.db.Query(ctx, listJudgeTests, arg.ID, arg.Revision)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListJudgeTestsRow
+	for rows.Next() {
+		var i ListJudgeTestsRow
+		if err := rows.Scan(
+			&i.TimeLimitMs,
+			&i.MemoryLimitKib,
+			&i.Checker,
+			&i.Ordinal,
+			&i.InputHash,
+			&i.OutputHash,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProblems = `-- name: ListProblems :many
 SELECT id, slug, title, visibility
 FROM problems
