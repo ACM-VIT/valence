@@ -23,7 +23,7 @@ RUN git clone --depth 1 --branch v2.7 https://github.com/ioi/isolate.git /src/is
 FROM debian:trixie-slim
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ca-certificates g++ libcap2 libseccomp2 ncurses-bin python3 util-linux \
+        ca-certificates g++ gcc libcap2 libseccomp2 ncurses-bin python3 util-linux \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 judge \
     && useradd --system --uid 10001 --gid judge --no-create-home judge \

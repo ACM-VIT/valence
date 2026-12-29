@@ -17,10 +17,20 @@ import (
 	"github.com/ACM-VIT/valence/gen/go/db"
 	v1 "github.com/ACM-VIT/valence/gen/go/valence/v1"
 	"github.com/ACM-VIT/valence/pkg/blob"
+	"github.com/ACM-VIT/valence/pkg/lang"
 	"github.com/ACM-VIT/valence/pkg/queue"
 	"github.com/ACM-VIT/valence/pkg/queue/pgqueue"
 	"github.com/ACM-VIT/valence/services/api/internal/auth"
 )
+
+func testLanguages(t *testing.T) *lang.Registry {
+	t.Helper()
+	languages, err := lang.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return languages
+}
 
 func submitFixture(t *testing.T, visibility string) (*pgxpool.Pool, *blob.Local, context.Context, string) {
 	t.Helper()
@@ -54,7 +64,7 @@ func TestSubmitSolutionValidation(t *testing.T) {
 		{"missing problem", privateSlug + "-missing", "cpp17", "int main() {}", ctx, connect.CodeNotFound},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			service := NewService(pool, blobs, jobs.EnqueueTx, 1, defaultTestSubmitLimits)
+			service := NewService(pool, blobs, jobs.EnqueueTx, testLanguages(t), 1, defaultTestSubmitLimits)
 			_, err := service.SubmitSolution(tc.ctx, connect.NewRequest(&v1.SubmitSolutionRequest{
 				ProblemSlug: tc.slug, Language: tc.language, Source: tc.source,
 			}))
@@ -65,11 +75,29 @@ func TestSubmitSolutionValidation(t *testing.T) {
 	}
 }
 
+func TestSubmitSolutionAcceptsC17(t *testing.T) {
+	pool, blobs, ctx, slug := submitFixture(t, "public")
+	jobs := pgqueue.New(pool)
+	t.Cleanup(jobs.Close)
+	service := NewService(pool, blobs, jobs.EnqueueTx, testLanguages(t), 1, defaultTestSubmitLimits)
+	res, err := service.SubmitSolution(ctx, connect.NewRequest(&v1.SubmitSolutionRequest{
+		ProblemSlug: slug, Language: "c17", Source: "int main(void) { return 0; }",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cleanupQueuedSubmission(t, pool, res.Msg.SubmissionId)
+	submission, err := db.New(pool).GetSubmission(ctx, res.Msg.SubmissionId)
+	if err != nil || submission.Language != "c17" {
+		t.Fatalf("submitted language = %q, err %v", submission.Language, err)
+	}
+}
+
 func TestSubmitSolutionQueuesJob(t *testing.T) {
 	pool, blobs, ctx, slug := submitFixture(t, "public")
 	jobs := pgqueue.New(pool)
 	t.Cleanup(jobs.Close)
-	service := NewService(pool, blobs, jobs.EnqueueTx, 1, defaultTestSubmitLimits)
+	service := NewService(pool, blobs, jobs.EnqueueTx, testLanguages(t), 1, defaultTestSubmitLimits)
 	const source = "print(\"é\")\n"
 	res, err := service.SubmitSolution(ctx, connect.NewRequest(&v1.SubmitSolutionRequest{ProblemSlug: slug, Language: "python3", Source: source}))
 	if err != nil {
@@ -150,7 +178,7 @@ func TestSubmitSolutionRechecksProblemAfterSourceWrite(t *testing.T) {
 				writeCompleted = err == nil
 				return err
 			}}
-			service := NewService(pool, store, jobs.EnqueueTx, 1, defaultTestSubmitLimits)
+			service := NewService(pool, store, jobs.EnqueueTx, testLanguages(t), 1, defaultTestSubmitLimits)
 			res, err := service.SubmitSolution(ctx, connect.NewRequest(&v1.SubmitSolutionRequest{
 				ProblemSlug: slug, Language: "python3", Source: "print(1)",
 			}))
@@ -195,7 +223,7 @@ func TestSubmitSolutionRollsBackWhenEnqueueFails(t *testing.T) {
 		}
 		key = job.DedupeKey
 		return "", errors.New("forced enqueue failure")
-	}, 1, defaultTestSubmitLimits)
+	}, testLanguages(t), 1, defaultTestSubmitLimits)
 	_, err := service.SubmitSolution(ctx, connect.NewRequest(&v1.SubmitSolutionRequest{ProblemSlug: slug, Language: "cpp17", Source: "int main() {}"}))
 	if connect.CodeOf(err) != connect.CodeInternal || key == "" {
 		t.Fatalf("expected the forced enqueue failure, got %v", err)

@@ -25,7 +25,7 @@ func TestSubmitCooldownBeforeDatabase(t *testing.T) {
 		t.Fatalf("first request waits %v", got)
 	}
 	now = now.Add(2500 * time.Millisecond)
-	service := NewService(nil, nil, nil, 1, defaultTestSubmitLimits)
+	service := NewService(nil, nil, nil, testLanguages(t), 1, defaultTestSubmitLimits)
 	service.cooldown = bucket
 	ctx := auth.NewContext(t.Context(), auth.User{ID: 1})
 	_, err := service.SubmitSolution(ctx, newSubmitRequest("sample"))
@@ -55,7 +55,7 @@ func TestSubmitActiveCapSurvivesNewService(t *testing.T) {
 	jobs := pgqueue.New(pool)
 	t.Cleanup(jobs.Close)
 	limits := SubmitLimits{Cooldown: 5 * time.Second, MaxActive: 1}
-	service := NewService(pool, blobs, jobs.EnqueueTx, 1, limits)
+	service := NewService(pool, blobs, jobs.EnqueueTx, testLanguages(t), 1, limits)
 
 	_, err = service.SubmitSolution(ctx, newSubmitRequest(slug))
 	assertSubmissionRetry(t, err, 5)
@@ -74,7 +74,7 @@ func TestSubmitActiveCapSurvivesNewService(t *testing.T) {
 	if saved, err := store.Finalize(ctx, active, 1, token, Result{Verdict: db.VerdictAC}); err != nil || !saved {
 		t.Fatalf("finalize saved=%v err=%v", saved, err)
 	}
-	service = NewService(pool, blobs, jobs.EnqueueTx, 1, limits)
+	service = NewService(pool, blobs, jobs.EnqueueTx, testLanguages(t), 1, limits)
 	res, err := service.SubmitSolution(ctx, newSubmitRequest(slug))
 	if err != nil {
 		t.Fatalf("finalized submission occupied capacity: %v", err)
@@ -107,7 +107,7 @@ func TestSubmitConcurrentRequestsRespectActiveCap(t *testing.T) {
 	}
 	results := make(chan outcome, 2)
 	for range 2 {
-		service := NewService(pool, blockingStore, jobs.EnqueueTx, 1, limits)
+		service := NewService(pool, blockingStore, jobs.EnqueueTx, testLanguages(t), 1, limits)
 		go func() {
 			res, err := service.SubmitSolution(ctx, newSubmitRequest(slug))
 			results <- outcome{res: res, err: err}
