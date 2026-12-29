@@ -167,6 +167,12 @@ func (e *Engine) runTest(ctx context.Context, test judge.Test, command sandbox.R
 }
 
 func (e *Engine) openInput(ctx context.Context, key blob.Key) (_ *os.File, err error) {
+	// A test cache already supplies a private, read-only, size-limited file.
+	if files, ok := e.data.(interface {
+		OpenTestFile(context.Context, blob.Key) (*os.File, error)
+	}); ok {
+		return files.OpenTestFile(ctx, key)
+	}
 	source, err := e.data.Get(ctx, key)
 	if err != nil {
 		return nil, err

@@ -78,6 +78,22 @@ own delegated subtree, with the three controllers enabled for children.
 Running with a delegated cgroup still requires the namespace and mount
 privileges isolate uses to create its boxes.
 
+## Test file cache
+
+Set `JUDGE_TEST_CACHE_BYTES` to limit the bytes of test inputs and expected
+outputs retained by one worker. The default is 268435456 (256 MiB). The
+worker evicts the least recently used files to stay within this limit and
+keeps at most 256 file descriptors for cached data.
+
+The worker verifies each file against its SHA-256 blob key before using it.
+A file larger than the cache budget is verified and used for the current
+test only. Set the budget to `0` to disable retention while keeping verification.
+
+Files live in the worker's temporary directory (`TMPDIR`, usually `/tmp`).
+They are unlinked immediately and released when their last reader and the
+cache close them. Allow additional space for the current test files, up to
+64 MiB each. Restarting the worker clears the cache.
+
 ## Test the Go isolate wrapper
 
 The sandbox package tests use a stand-in for the isolate CLI by default. Run
