@@ -35,15 +35,36 @@ filesystem.
 
 ## Verify and start
 
+Start the [internal judge API](judging.md#internal-judge-api) with a
+shared `JUDGE_SECRET`. Set `JUDGE_API_URL` to the internal listener URL
+reachable from the worker, for example `http://api:8082` on a private
+Docker network where the API listens on `INTERNAL_ADDR=:8082`. Use the
+same migrated PostgreSQL database and blob directory as the API. Both the
+API and worker must be able to read blobs created by the API. Local blobs
+are owner-readable, so run the API and importer under the same numeric UID
+as the worker (10001) or provide equivalent access. Initialize the blob
+directory with the API before mounting it read-only.
+
+For a Docker network named `valence`, export `DATABASE_URL`, `JUDGE_SECRET`,
+`JUDGE_API_URL` and the absolute host path `BLOB_DIR`, then run
+
 ```sh
 docker run --rm --privileged --cgroupns=private valence-judge -version
-docker run --rm --privileged --cgroupns=private -p 127.0.0.1:8081:8081 valence-judge
+docker run --rm --privileged --cgroupns=private --network valence \
+  -p 127.0.0.1:8081:8081 -e DATABASE_URL -e JUDGE_SECRET -e JUDGE_API_URL \
+  -e BLOB_DIR=/blobs --mount "type=bind,src=$BLOB_DIR,dst=/blobs,readonly" \
+  valence-judge
 ```
+
+If the API overrides `MAX_CODE_KIB` (default 64), pass the same value
+to the worker. The worker needs read access to submissions, attempts,
+problems and tests, and permission to lease, update and delete queue jobs.
 
 Both commands run `isolate-check-environment` and then initialize a box, run
 `/bin/echo hi` with CPU, wall-time, and cgroup memory limits, and clean the box
 up. The first command prints `hi` and the worker version, then exits. The
-second starts the worker health server only after the probe succeeds. The
+second starts the worker loop and health server after the probe succeeds.
+`/readyz` checks the worker's database connection. The
 entrypoint starts as root to set up the cgroup, then runs the worker and the
 sandbox probe as `judge`. The isolate binary alone uses setuid to set up a box.
 

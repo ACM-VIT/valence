@@ -46,3 +46,11 @@ SET title = $2, statement_md = $3, time_limit_ms = $4, memory_limit_kib = $5, ch
     revision = revision + 1
 WHERE id = $1
 RETURNING revision;
+
+-- name: ListJudgeTests :many
+-- Read limits and tests from one snapshot of the submitted revision.
+SELECT p.time_limit_ms, p.memory_limit_kib, p.checker, t.ordinal, t.input_hash, t.output_hash
+FROM problems p
+JOIN tests t ON t.problem_id = p.id
+WHERE p.id = $1 AND p.revision = $2
+ORDER BY t.ordinal;

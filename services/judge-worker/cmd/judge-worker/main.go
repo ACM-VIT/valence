@@ -5,14 +5,11 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
 	"github.com/ACM-VIT/valence/pkg/lang"
-	"github.com/ACM-VIT/valence/pkg/server"
 	"github.com/ACM-VIT/valence/pkg/version"
 )
 
@@ -40,11 +37,8 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	mux := http.NewServeMux()
-	server.Health(mux, nil)
-
 	slog.Info("Judge Worker starting", "version", version.String(), "languages", languages.IDs())
-	return server.Run(ctx, *addr, mux, 30*time.Second)
+	return runWorker(ctx, *addr, languages)
 }
 
 func envOr(key, fallback string) string {
