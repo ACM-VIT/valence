@@ -51,7 +51,8 @@ WHERE submission_id = sqlc.arg(submission_id)
 
 -- name: SetAttemptStatus :execrows
 UPDATE submission_attempts
-SET status = sqlc.arg(to_status), progress_sequence = sqlc.arg(progress_sequence)::bigint
+SET status = sqlc.arg(to_status), progress_sequence = sqlc.arg(progress_sequence)::bigint,
+    infra_retries = infra_retries + CASE WHEN sqlc.arg(to_status)::submission_status = 'retryable_error' THEN 1 ELSE 0 END
 WHERE submission_id = sqlc.arg(submission_id)
     AND attempt = sqlc.arg(attempt)
     AND status = sqlc.arg(from_status)

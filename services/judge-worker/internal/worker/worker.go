@@ -20,7 +20,7 @@ import (
 
 type jobLoader interface {
 	Load(context.Context, int64, int32) (judge.Job, error)
-	Finalized(context.Context, int64, int32) (bool, error)
+	Attempt(context.Context, int64, int32) (db.SubmissionAttempt, error)
 }
 
 type judgeFunc func(context.Context, judge.Job, func(judge.Progress)) (judge.Result, error)
@@ -120,11 +120,11 @@ func (w *Worker) process(ctx context.Context, lease queue.Lease) error {
 	if connect.CodeOf(err) == connect.CodeFailedPrecondition {
 		// A crash between ReportResult and Ack leaves an already finalized
 		// attempt in the queue. Only a confirmed final result permits Ack.
-		final, checkErr := w.loader.Finalized(ctx, id, attempt)
+		state, checkErr := w.loader.Attempt(ctx, id, attempt)
 		if checkErr != nil {
 			return checkErr
 		}
-		if final {
+		if state.Status == db.SubmissionStatusFinalized {
 			return nil
 		}
 	}
@@ -173,7 +173,18 @@ func (w *Worker) process(ctx context.Context, lease queue.Lease) error {
 		return context.Cause(ctx)
 	}
 	if err != nil {
-		return errors.Join(err, progress(string(db.SubmissionStatusRetryableError), 0))
+		// Count reported execution failures separately from queue deliveries.
+		// A worker restart or a lost RPC must not exhaust the retry budget.
+		const maxInfraRetries = 2
+		state, checkErr := w.loader.Attempt(ctx, id, attempt)
+		if checkErr != nil {
+			return errors.Join(err, checkErr)
+		}
+		if state.InfraRetries < maxInfraRetries {
+			return errors.Join(err, progress(string(db.SubmissionStatusRetryableError), 0))
+		}
+		slog.ErrorContext(ctx, "judge retries exhausted", "submission", id, "attempt", attempt, "err", err)
+		result = judge.Result{Verdict: judge.InternalError}
 	}
 	_, err = w.client.ReportResult(ctx, connect.NewRequest(resultMessage(id, attempt, lease.Token, result)))
 	if err != nil {

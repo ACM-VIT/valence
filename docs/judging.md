@@ -122,9 +122,13 @@ test hashes. It verifies blob-backed source against its digest. Imports
 replace the old tests, so an unavailable revision produces `IE` instead
 of using a different revision's tests.
 
-Infrastructure errors during loading or execution trigger a
-`retryable_error` report. Failed jobs are released with a five-second
-delay. If renewal fails or the worker shuts down, execution is cancelled
+The worker retries infrastructure errors during loading or execution twice.
+Each accepted `retryable_error` report increments the attempt's retry count.
+A third failure produces `IE`, freeing the user's submission slot. Queue
+redelivery alone does not consume a retry. The worker releases retryable
+jobs with a five-second delay.
+
+If renewal fails or the worker shuts down, execution is cancelled
 and the outstanding lease expires. The worker acknowledges the job only
 after the API confirms the final result. If the response or acknowledgment
 was lost, a later delivery checks the attempt for an existing final result.

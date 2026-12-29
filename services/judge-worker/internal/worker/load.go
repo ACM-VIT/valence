@@ -82,7 +82,6 @@ func (l *Loader) source(ctx context.Context, sub db.Submission) ([]byte, error) 
 	return source, nil
 }
 
-func (l *Loader) Finalized(ctx context.Context, id int64, attempt int32) (bool, error) {
-	row, err := l.q.GetAttempt(ctx, db.GetAttemptParams{SubmissionID: id, Attempt: attempt})
-	return row.Status == db.SubmissionStatusFinalized, err
+func (l *Loader) Attempt(ctx context.Context, id int64, attempt int32) (db.SubmissionAttempt, error) {
+	return l.q.GetAttempt(ctx, db.GetAttemptParams{SubmissionID: id, Attempt: attempt})
 }
