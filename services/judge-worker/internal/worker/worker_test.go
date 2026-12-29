@@ -9,6 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/ACM-VIT/valence/gen/go/db"
 	v1 "github.com/ACM-VIT/valence/gen/go/valence/v1"
 	"github.com/ACM-VIT/valence/pkg/judge"
 	"github.com/ACM-VIT/valence/pkg/queue"
@@ -20,7 +21,7 @@ type recorder struct {
 	progress                                  []*v1.ReportProgressRequest
 	result                                    *v1.ReportResultRequest
 	claimErr, progressErr, resultErr, loadErr error
-	finalized                                 bool
+	state                                     db.SubmissionAttempt
 }
 
 func (r *recorder) ClaimAttempt(_ context.Context, req *connect.Request[v1.ClaimAttemptRequest]) (*connect.Response[v1.ClaimAttemptResponse], error) {
@@ -42,8 +43,8 @@ func (r *recorder) Load(_ context.Context, id int64, attempt int32) (judge.Job, 
 	return judge.Job{SubmissionID: id, Attempt: int(attempt)}, r.loadErr
 }
 
-func (r *recorder) Finalized(context.Context, int64, int32) (bool, error) {
-	return r.finalized, nil
+func (r *recorder) Attempt(context.Context, int64, int32) (db.SubmissionAttempt, error) {
+	return r.state, nil
 }
 
 func enqueue(t *testing.T, jobs queue.Queue) {
@@ -177,7 +178,7 @@ func TestResultRPCFailureAndRedelivery(t *testing.T) {
 		if err := w.handle(t.Context(), leaseJob(t, w)); err == nil {
 			t.Fatal("acked stale claim without a final result")
 		}
-		r.finalized = true
+		r.state.Status = db.SubmissionStatusFinalized
 		lease := leaseJob(t, w)
 		if err := w.handle(t.Context(), lease); err != nil {
 			t.Fatal(err)
@@ -226,4 +227,28 @@ func TestMissingRevisionReportsInternalError(t *testing.T) {
 	if err := w.handle(t.Context(), leaseJob(t, w)); err != nil || r.result.GetVerdict() != "IE" {
 		t.Fatalf("missing revision: %v, %v", err, r.result)
 	}
+}
+
+func TestRepeatedInfrastructureFailuresFinalize(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := &recorder{loadErr: errors.New("corrupt blob")}
+		q := memqueue.New()
+		enqueue(t, q)
+		w := New(q, r, r, nil)
+		// Earlier interrupted deliveries did not report a judging error.
+		for range 3 {
+			if err := q.Nack(t.Context(), leaseJob(t, w), 0); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for range 2 {
+			if err := w.handle(t.Context(), leaseJob(t, w)); !errors.Is(err, r.loadErr) || r.result != nil {
+				t.Fatalf("retry: %v, result %v", err, r.result)
+			}
+			r.state.InfraRetries++
+		}
+		if err := w.handle(t.Context(), leaseJob(t, w)); err != nil || r.result.GetVerdict() != "IE" || len(r.progress) != 2 {
+			t.Fatalf("exhausted retries: %v, result %v, progress %v", err, r.result, r.progress)
+		}
+	})
 }

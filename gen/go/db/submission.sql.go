@@ -421,7 +421,8 @@ func (q *Queries) LockSubmissionUser(ctx context.Context, id int64) (int64, erro
 
 const setAttemptStatus = `-- name: SetAttemptStatus :execrows
 UPDATE submission_attempts
-SET status = $1, progress_sequence = $2::bigint
+SET status = $1, progress_sequence = $2::bigint,
+    infra_retries = infra_retries + CASE WHEN $1::submission_status = 'retryable_error' THEN 1 ELSE 0 END
 WHERE submission_id = $3
     AND attempt = $4
     AND status = $5
