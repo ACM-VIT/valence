@@ -17,6 +17,7 @@ import (
 type store struct {
 	values map[blob.Key]string
 	reads  map[blob.Key]int
+	next   io.Reader
 }
 
 func (s *store) put(value string) blob.Key {
@@ -27,6 +28,11 @@ func (s *store) put(value string) blob.Key {
 
 func (s *store) Get(_ context.Context, key blob.Key) (io.ReadCloser, error) {
 	s.reads[key]++
+	if s.next != nil {
+		r := s.next
+		s.next = nil
+		return io.NopCloser(r), nil
+	}
 	value, ok := s.values[key]
 	if !ok {
 		return nil, blob.ErrNotFound
@@ -91,6 +97,66 @@ func TestFailedFetchDoesNotPopulateCache(t *testing.T) {
 				t.Fatalf("reads = %d, want %d, used = %d, limit %d", s.reads[key], want, c.used, limit)
 			}
 		})
+	}
+}
+
+type readFunc func([]byte) (int, error)
+
+func (f readFunc) Read(p []byte) (int, error) { return f(p) }
+
+func failedStreamAndRetry(t *testing.T, ctx context.Context, stream io.Reader) error {
+	t.Helper()
+	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir)
+	c, s := setup(t, maxFileBytes+1)
+	key := s.put("good")
+	s.next = stream
+	f, err := c.Get(ctx, key)
+	if f != nil || err == nil {
+		t.Fatalf("failed stream returned %v, %v", f, err)
+	}
+	if len(c.files) != 0 || c.lru.Len() != 0 || c.used != 0 {
+		t.Fatalf("failed stream retained %d files, %d bytes", len(c.files), c.used)
+	}
+	if files, err := os.ReadDir(dir); err != nil || len(files) != 0 {
+		t.Fatalf("failed stream left temporary files: %v, %v", files, err)
+	}
+	readFile(t, c, key, "good")
+	readFile(t, c, key, "good")
+	if s.reads[key] != 2 {
+		t.Fatalf("expected one failed fetch and one successful retry, got %d fetches", s.reads[key])
+	}
+	return err
+}
+
+func TestCancellationDuringFetch(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	stream := readFunc(func(p []byte) (int, error) {
+		if ctx.Err() != nil {
+			t.Fatal("read continued after cancellation")
+		}
+		cancel()
+		return copy(p, "go"), nil
+	})
+	if err := failedStreamAndRetry(t, ctx, stream); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled fetch: %v", err)
+	}
+}
+
+func TestFetchStopsAtFileSizeLimit(t *testing.T) {
+	n := 0
+	stream := readFunc(func(p []byte) (int, error) {
+		if n > maxFileBytes {
+			t.Fatal("read continued past the size limit")
+		}
+		clear(p)
+		n += len(p)
+		return len(p), nil
+	})
+	err := failedStreamAndRetry(t, t.Context(), stream)
+	if n != maxFileBytes+1 || !strings.Contains(err.Error(), "test file exceeds") {
+		t.Fatalf("oversized fetch read %d bytes: %v", n, err)
 	}
 }
 
